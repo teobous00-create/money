@@ -32,6 +32,7 @@ import { PeriodSheet } from './sheets/PeriodPicker';
 import { RecurringSheet } from './sheets/Recurring';
 import { HiddenSheet } from './sheets/Hidden';
 import { LunaSheet } from './sheets/Settings';
+import { ExtraAppsSheet, HabitsSheet } from './sheets/Habits';
 import { LevelBadge, LevelSheet, LevelWatch } from './components/Level';
 
 const MODE_SHORT: Record<PeriodMode, string> = { day: 'Day', week: 'Week', month: 'Month', year: 'Year', all: 'All' };
@@ -248,6 +249,7 @@ function BottomNav() {
 }
 
 function Sheets() {
+  const analytics = useStore(s => !!s.prefs.analytics);   // Extra Apps are only on your account
   // the importer is rarely used: load it the first time it's opened, then keep it
   const importer = useUi(u => u.importer);
   const [importerEver, setImporterEver] = useState(false);
@@ -265,6 +267,8 @@ function Sheets() {
       {importerEver && <Suspense fallback={null}><ImportSheet /></Suspense>}
       <HiddenSheet />
       <LunaSheet />
+      {analytics && <ExtraAppsSheet />}
+      {analytics && <HabitsSheet />}
       <LevelSheet />
       <LevelWatch />
     </>

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { CloudCheck, CloudUpload, Download, LogOut, Repeat, Trash2, Upload, Smartphone, ChevronRight, CloudAlert, EyeOff, Mic, RefreshCw, Sparkles } from 'lucide-react';
+import { CloudCheck, CloudUpload, Download, LogOut, Repeat, Trash2, Upload, Smartphone, ChevronRight, CloudAlert, EyeOff, Mic, RefreshCw, Sparkles, LayoutGrid } from 'lucide-react';
 import { Sheet, Segmented, Toggle, toast, ease } from '../components/ui';
 import { setVoiceAutoSave, voiceAutoSave } from '../lib/voiceRun';
 import { setTheme, useTheme } from '../lib/theme';
@@ -84,6 +84,11 @@ function Body() {
           {analytics && notesCount > 0 && <span className="muted small">{notesCount}</span>}
           <ChevronRight size={18} className="faint" />
         </button>
+        {analytics && (
+          <button className="list-row" onClick={() => setUi({ extraApps: true })}>
+            <LayoutGrid size={21} /><span className="grow">Extra Apps<div className="tiny muted">1% Club, Habit Tracker</div></span><ChevronRight size={18} className="faint" />
+          </button>
+        )}
       </div>
 
       <div className="section list">
