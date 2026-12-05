@@ -77,7 +77,7 @@ input{font:600 22px Inter,sans-serif;min-height:60px;width:100%;padding:0 14px;b
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const L=[...Array.from({length:18},(_,i)=>90-i*5),1];
-const N=L.length,LAST=N-1,UNLOCK=[3,9];
+const N=L.length,LAST=N-1,UNLOCK=[2,8];
 const KEY='club1.v2';
 const fresh=()=>({i:0,phase:'ready',ans:'',startedAt:0,out:null,passes:0,hist:[]});
 let G;try{G=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
