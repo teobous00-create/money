@@ -16,6 +16,7 @@ h1,h2,.big,.num{font-family:"Inter Tight",Inter,sans-serif}
 .wrap{max-width:560px;margin:0 auto}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px}
 h1{margin:0;font-size:20px;font-weight:800}
+#back{color:#fff;text-decoration:none;font-size:26px;line-height:1;margin-right:10px;padding:0 4px;vertical-align:-1px}
 h1 b{color:var(--pink);background:#fff;border-radius:8px;padding:0 6px;margin-left:4px}
 .status{font-size:14px;font-weight:600;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.18)}
 .status.out{background:var(--pink)}
@@ -63,7 +64,7 @@ input{font:600 22px Inter,sans-serif;min-height:60px;width:100%;padding:0 14px;b
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <div class="top"><h1>Club του <b>1%</b></h1><span class="status" id="status"></span></div>
+  <div class="top"><h1><a id="back" href="../" aria-label="Πίσω στο Money" hidden>‹</a>Club του <b>1%</b></h1><span class="status" id="status"></span></div>
   <div class="stage"><div class="big" id="big"></div><div class="timer" id="timer"></div></div>
   <div class="ladder" id="ladder"></div>
 </div></header>
@@ -150,5 +151,6 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 render();
 }
 </script>
+<script>if(location.hash==='#money'){const b=document.getElementById('back');b.hidden=false;}</script>
 </body>
 </html>

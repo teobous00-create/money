@@ -20,7 +20,7 @@ export function ExtraAppsSheet() {
       {open && (
         <div className="sheet-body">
           <div className="list">
-            <button className="list-row" onClick={() => { window.location.href = import.meta.env.BASE_URL + 'club1/'; }}>
+            <button className="list-row" onClick={() => { window.location.href = import.meta.env.BASE_URL + 'club1/#money'; }}>
               <Percent size={21} /><span className="grow">1% Club<div className="tiny muted">Friday's game</div></span><ChevronRight size={18} className="faint" />
             </button>
             <button className="list-row" onClick={() => setUi({ habits: true })}>
@@ -78,6 +78,8 @@ function DayView({ h, day, setDay }: { h: HabitsPrefs; day: string; setDay: (d: 
     .map(it => ({ it, due: dueIn(h, it, day) }))
     .sort((a, b) => Number(isDone(h, day, b.it.id)) - Number(isDone(h, day, a.it.id)) || a.due - b.due);
   const wd = (d: string) => DAY_SHORT[weekday(d)];
+  const future = day > today;
+  const tap = (d: string, id: string) => { if (future) toast('That day hasn\'t come yet'); else toggle(d, id); };
 
   return (
     <>
@@ -87,10 +89,15 @@ function DayView({ h, day, setDay }: { h: HabitsPrefs; day: string; setDay: (d: 
           <div className="bold">{dayTitle(day, today)}</div>
           <div className="tiny muted">{score.total ? `${score.done} of ${score.total} done` : 'Nothing planned'}</div>
         </div>
-        <button className="iconbtn" aria-label="Next day" disabled={day >= today} style={{ opacity: day >= today ? 0.3 : 1 }} onClick={() => setDay(addDays(day, 1))}><ChevronRight size={22} /></button>
+        <button className="iconbtn" aria-label="Next day" onClick={() => setDay(addDays(day, 1))}><ChevronRight size={22} /></button>
         {score.pct != null && <Ring value={score.pct} color="var(--accent)" size={40} />}
       </div>
-      {day !== today && <div className="tiny muted" style={{ padding: '0 6px 6px' }}>Checking a past day saves it on that day.</div>}
+      {day !== today && (
+        <div className="tiny muted hb-note">
+          {future ? 'Upcoming day: what\'s planned. You can check it on the day.' : 'Checking a past day saves it on that day.'}
+          <button className="small bold" style={{ color: 'var(--accent)' }} onClick={() => setDay(today)}>Today</button>
+        </div>
+      )}
 
       {(['morning', 'afternoon', 'evening'] as HSec[]).map(sec => {
         const list = items.filter(it => it.sec === sec);
@@ -99,7 +106,7 @@ function DayView({ h, day, setDay }: { h: HabitsPrefs; day: string; setDay: (d: 
           <div className="section" key={sec}>
             <div className="section-head"><span className="section-title">{SEC_LABEL[sec]}</span><span className="tiny muted">{list.filter(it => isDone(h, day, it.id)).length}/{list.length}</span></div>
             <div className="list">
-              {list.map(it => <CheckRow key={it.id} name={it.name} done={isDone(h, day, it.id)} sub={h.log[day]?.[it.id] ?? (it.opt ? 'if needed' : '')} onTap={() => toggle(day, it.id)} />)}
+              {list.map(it => <CheckRow key={it.id} name={it.name} done={isDone(h, day, it.id)} sub={h.log[day]?.[it.id] ?? (it.opt ? 'if needed' : '')} onTap={() => tap(day, it.id)} />)}
             </div>
           </div>
         );
@@ -111,7 +118,7 @@ function DayView({ h, day, setDay }: { h: HabitsPrefs; day: string; setDay: (d: 
           <div className="list">
             {weekly.map(it => {
               const on = weekDoneDay(h, it.id, day);
-              return <CheckRow key={it.id} name={it.name} done={!!on} sub={on ? (on === day ? h.log[day][it.id] : `done ${wd(on)}`) : 'any day this week'} onTap={() => toggle(on ?? day, it.id)} />;
+              return <CheckRow key={it.id} name={it.name} done={!!on} sub={on ? (on === day ? h.log[day][it.id] : `done ${wd(on)}`) : 'any day this week'} onTap={() => tap(on ?? day, it.id)} />;
             })}
           </div>
         </div>
@@ -124,7 +131,7 @@ function DayView({ h, day, setDay }: { h: HabitsPrefs; day: string; setDay: (d: 
             {every.map(({ it, due }) => {
               const done = isDone(h, day, it.id);
               const sub = done ? h.log[day][it.id] : due <= 0 ? (due < 0 ? `due · ${-due} ${-due === 1 ? 'day' : 'days'} late` : 'due') : `in ${due} ${due === 1 ? 'day' : 'days'}`;
-              return <CheckRow key={it.id} name={it.name} done={done} sub={sub} faint={!done && due > 0} warn={!done && due < 0} onTap={() => toggle(day, it.id)} />;
+              return <CheckRow key={it.id} name={it.name} done={done} sub={sub} faint={!done && due > 0} warn={!done && due < 0} onTap={() => tap(day, it.id)} />;
             })}
           </div>
         </div>
@@ -240,13 +247,13 @@ function EditView({ h }: { h: HabitsPrefs }) {
   return (
     <>
       <AnimatePresence initial={false}>
-        {draft && (
-          <motion.div key="form" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.22, ease }} style={{ overflow: 'hidden' }}>
+        {draft && !draft.id && (
+          <motion.div key="new" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.22, ease }} style={{ overflow: 'hidden' }}>
             <ItemForm draft={draft} setDraft={setDraft} done={() => setDraft(null)} h={h} />
           </motion.div>
         )}
       </AnimatePresence>
-      {!draft && (
+      {!(draft && !draft.id) && (
         <button className="btn secondary" style={{ marginTop: 14 }} onClick={() => setDraft({ ...NEW })}><Plus size={19} /> Add habit</button>
       )}
       {groups.map(([k, title]) => {
@@ -256,12 +263,24 @@ function EditView({ h }: { h: HabitsPrefs }) {
           <div className="section" key={k}>
             <div className="section-head"><span className="section-title">{title}</span></div>
             <div className="list">
-              {list.map(it => (
-                <button key={it.id} className="list-row hb-plain" onClick={() => setDraft(toDraft(it, today))}>
-                  <span className="grow">{it.name}<div className="tiny muted">{freqText(freqOn(it, today))}{k === 'weekly' || k === 'every' ? ` · ${SEC_LABEL[it.sec].toLowerCase()}` : ''}{it.opt ? ' · if needed' : ''}</div></span>
-                  <ChevronRight size={18} className="faint" />
-                </button>
-              ))}
+              {list.map(it => {
+                const editing = draft?.id === it.id;
+                return (
+                  <div key={it.id} className="hb-plain">
+                    <button className="list-row" onClick={() => setDraft(editing ? null : toDraft(it, today))}>
+                      <span className="grow">{it.name}<div className="tiny muted">{freqText(freqOn(it, today))}{k === 'weekly' || k === 'every' ? ` · ${SEC_LABEL[it.sec].toLowerCase()}` : ''}{it.opt ? ' · if needed' : ''}</div></span>
+                      <motion.span animate={{ rotate: editing ? 90 : 0 }} transition={{ duration: 0.2 }} style={{ display: 'flex' }}><ChevronRight size={18} className="faint" /></motion.span>
+                    </button>
+                    <AnimatePresence initial={false}>
+                      {editing && draft && (
+                        <motion.div key="edit" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.22, ease }} style={{ overflow: 'hidden' }}>
+                          <ItemForm draft={draft} setDraft={setDraft} done={() => setDraft(null)} h={h} inline />
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                );
+              })}
             </div>
           </div>
         );
@@ -271,10 +290,10 @@ function EditView({ h }: { h: HabitsPrefs }) {
   );
 }
 
-function ItemForm({ draft, setDraft, done, h }: { draft: Draft; setDraft: (d: Draft) => void; done: () => void; h: HabitsPrefs }) {
+function ItemForm({ draft, setDraft, done, h, inline = false }: { draft: Draft; setDraft: (d: Draft) => void; done: () => void; h: HabitsPrefs; inline?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
-  // the form opens at the top of the list: bring it into view when you tap a habit further down
-  useEffect(() => { ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, [draft.id]);
+  // opens right under the habit; scroll only as much as needed to show all of it (after it has expanded)
+  useEffect(() => { const t = setTimeout(() => ref.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 260); return () => clearTimeout(t); }, [draft.id]);
   const set = (p: Partial<Draft>) => setDraft({ ...draft, ...p });
   const q: HFreq = draft.kind === 'days' ? { k: 'days', d: [...draft.days].sort() } : draft.kind === 'every' ? { k: 'every', n: Math.max(1, Math.round(draft.n) || 1) } : { k: draft.kind } as HFreq;
   const valid = draft.name.trim() && (draft.kind !== 'days' || draft.days.length > 0);
@@ -282,7 +301,7 @@ function ItemForm({ draft, setDraft, done, h }: { draft: Draft; setDraft: (d: Dr
   const remove = () => { if (!draft.id) return; const before = h; deleteItem(draft.id); toast('Habit deleted', { label: 'Undo', run: () => restoreItems(before) }); done(); };
 
   return (
-    <div className="card" ref={ref} style={{ marginTop: 14, scrollMarginTop: 12 }}>
+    <div className={inline ? 'hb-inline' : 'card'} ref={ref} style={inline ? { scrollMarginBottom: 16 } : { marginTop: 14 }}>
       <input className="input" autoFocus={!draft.id} value={draft.name} placeholder="e.g. Σκούπισμα σαλονιού" onChange={e => set({ name: e.target.value })} onKeyDown={e => { if (e.key === 'Enter') save(); }} style={{ boxShadow: 'none', background: 'var(--surface-2)' }} />
       <div className="tiny muted hb-lbl">When in the day</div>
       <Segmented value={draft.sec} onChange={sec => set({ sec })} options={[{ value: 'morning', label: 'Morning' }, { value: 'afternoon', label: 'Afternoon' }, { value: 'evening', label: 'Evening' }]} />

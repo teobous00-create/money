@@ -407,4 +407,6 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .hb-days { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .hb-days .chip { height: 34px; padding: 0 11px; box-shadow: none; background: var(--surface-2); }
 .hb-days .chip.on { background: var(--ink); color: var(--bg); }
-.hb-plain + .hb-plain::before { left: 14px; }
+.hb-plain { position: relative; }
+.hb-plain + .hb-plain::before { content: ''; position: absolute; top: 0; left: 14px; right: 0; height: 1px; background: var(--line); z-index: 1; }
+.hb-inline { padding: 4px 14px 16px; background: var(--surface); }

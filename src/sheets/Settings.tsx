@@ -86,7 +86,7 @@ function Body() {
         </button>
         {analytics && (
           <button className="list-row" onClick={() => setUi({ extraApps: true })}>
-            <LayoutGrid size={21} /><span className="grow">Extra Apps<div className="tiny muted">1% Club, Habit Tracker</div></span><ChevronRight size={18} className="faint" />
+            <LayoutGrid size={21} /><span className="grow">Extra Apps</span><ChevronRight size={18} className="faint" />
           </button>
         )}
       </div>
