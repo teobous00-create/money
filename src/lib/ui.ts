@@ -33,9 +33,8 @@ export interface UiState {
   payJob?: string | null;     // open "got paid" for this job (voice)
   levels?: boolean;           // the level card
   luna?: boolean;             // Settings → Luna (voice, About me, notes)
-  extraApps?: boolean;        // Settings → Extra Apps (1% club, Habit Tracker, Pouch Tracker)
+  extraApps?: boolean;        // Settings → Extra Apps (1% club, Habit Tracker)
   habits?: boolean;           // the Habit Tracker
-  pouches?: boolean;          // the Pouch Tracker
 }
 
 const TABS: UiState['tab'][] = ['accounts', 'categories', 'transactions', 'overview', 'tracker'];

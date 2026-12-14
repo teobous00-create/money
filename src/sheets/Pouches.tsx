@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ChevronLeft, ChevronRight, Plus, Trash2, Wind } from 'lucide-react';
-import { Sheet, Segmented, toast, ease } from '../components/ui';
-import { useUi, setUi } from '../lib/ui';
+import { Segmented, toast, ease } from '../components/ui';
 import { useStore } from '../lib/store';
 import { num } from '../lib/format';
 import {
@@ -12,11 +11,8 @@ import {
 
 type View = 'today' | 'history' | 'settings';
 
-export function PouchesSheet() {
-  const open = useUi(u => !!u.pouches);
-  const close = () => setUi({ pouches: false });
-  return <Sheet open={open} onClose={close} title="Pouch Tracker" full z={2}>{open && <PouchesBody />}</Sheet>;
-}
+/** Tracker tab → Pouches. */
+export function PouchesPanel() { return <PouchesBody />; }
 
 /** Re-renders every `ms` so the clock and "next at" stay live. */
 function useNow(ms = 1000) {
@@ -31,7 +27,7 @@ function PouchesBody() {
   const [view, setView] = useState<View>('today');
   if (!p) return null;
   return (
-    <div className="sheet-body">
+    <div>
       <Segmented value={view} onChange={setView} options={[{ value: 'today', label: 'Today' }, { value: 'history', label: 'History' }, { value: 'settings', label: 'Settings' }]} />
       <AnimatePresence mode="wait" initial={false}>
         <motion.div key={view} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.18, ease }}>

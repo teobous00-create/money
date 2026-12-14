@@ -1,4 +1,4 @@
-// Pouch Tracker (your account only). Stored in your prefs like the Habit Tracker (no Supabase change):
+// Pouch Tracker (Tracker tab → Pouches, your account only). Stored in your prefs like the Habit Tracker (no Supabase change):
 // your settings and one entry per pouch (time, strength, and whether you took it early / over the limit).
 import { setPrefs, getState } from './store';
 import { toISO } from './format';

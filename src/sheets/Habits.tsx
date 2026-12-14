@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Check, ChevronLeft, ChevronRight, ChevronUp, ChevronDown, ListChecks, Percent, Plus, Timer, Trash2 } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, ChevronUp, ChevronDown, ListChecks, Percent, Plus, Trash2 } from 'lucide-react';
 import { Sheet, Segmented, Toggle, Ring, toast, ease } from '../components/ui';
 import { useUi, setUi } from '../lib/ui';
 import { useStore } from '../lib/store';
@@ -25,9 +25,6 @@ export function ExtraAppsSheet() {
             </button>
             <button className="list-row" onClick={() => setUi({ habits: true })}>
               <ListChecks size={21} /><span className="grow">Habit Tracker<div className="tiny muted">Your daily checklist and track record</div></span><ChevronRight size={18} className="faint" />
-            </button>
-            <button className="list-row" onClick={() => setUi({ pouches: true })}>
-              <Timer size={21} /><span className="grow">Pouch Tracker<div className="tiny muted">Log each pouch, keep to your plan</div></span><ChevronRight size={18} className="faint" />
             </button>
           </div>
         </div>
