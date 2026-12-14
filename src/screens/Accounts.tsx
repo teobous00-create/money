@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ChevronDown, Archive } from 'lucide-react';
 import { linkedPnl, useAccounts, useBalances } from '../lib/calc';
-import { getPlan, planAccount } from '../lib/botPlan';
+import { outsOf } from '../lib/withdrawals';
 import { useStore, putMany } from '../lib/store';
 import { Sortable } from '../components/Sortable';
 import { NetWorthChart, netWorthSeries } from '../components/Charts';
@@ -22,15 +22,16 @@ export function AccountsScreen() {
   const tradingIds = useStore(s => s.prefs.tradingAccounts);
   const links = useStore(s => s.prefs.accountLinks);
   const pnl = useStore(s => s.pnl);
-  const botAcc = useStore(s => planAccount(s));
+  const tradeOuts = useStore(s => s.prefs.tradeOuts);
   const plan = useStore(s => s.prefs.botPlan);
-  const botPending = useStore(s => round2((getPlan(s).outs ?? []).filter(o => !o.received).reduce((t, o) => t + o.amount, 0)));
+  const outs = useMemo(() => outsOf({ tradeOuts, botPlan: plan }), [tradeOuts, plan]);
   // a trading account linked to a strategy: the capital still in it (what you put in, less what reached the bank) and what's on its way
   const linkedNote = (a: Account, b: number) => {
     if (!links?.[a.id]) return null;
-    const capital = round2(b - linkedPnl(a.id, links, pnl, undefined, plan));
+    const capital = round2(b - linkedPnl(a.id, links, pnl, undefined, outs));
     const parts = [capital > 0.005 ? `Capital in ${money(capital)}` : 'Capital back ✓'];
-    if (a.id === botAcc && botPending > 0) parts.push(`${money(botPending)} pending`);
+    const pending = round2(outs.filter(o => o.strategy === links[a.id].strategy && !o.received).reduce((t, o) => t + o.amount, 0));
+    if (pending > 0) parts.push(`${money(pending)} pending`);
     return parts.join(' · ');
   };
   const investIds = useStore(s => s.prefs.investmentAccounts);

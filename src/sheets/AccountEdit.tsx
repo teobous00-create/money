@@ -1,3 +1,4 @@
+import { outsOf } from '../lib/withdrawals';
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ArrowLeftRight, Minus, Plus, Trash2 } from 'lucide-react';
@@ -31,7 +32,7 @@ function AccountForm({ acc, close }: { acc?: Account; close: () => void }) {
   const accounts = useAccounts();
   // a trading account that follows a strategy: you set the capital you put in; the P&L comes on top by itself
   const linked = useStore(s => !!acc && !!s.prefs.accountLinks?.[acc.id]);
-  const pnlPart = useStore(s => (acc && linked ? linkedPnl(acc.id, s.prefs.accountLinks, s.pnl, undefined, s.prefs.botPlan) : 0));
+  const pnlPart = useStore(s => (acc && linked ? linkedPnl(acc.id, s.prefs.accountLinks, s.pnl, undefined, outsOf(s.prefs)) : 0));
   const current = acc ? round2((bal.get(acc.id) ?? 0) - pnlPart) : 0;
   const [name, setName] = useState(acc?.name ?? '');
   const [kind, setKind] = useState<AccountKind>(acc?.kind ?? 'regular');

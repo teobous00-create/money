@@ -2,10 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Archive, ArchiveRestore, ChevronDown, ChevronLeft, ChevronRight, Delete, Menu, Pencil, Plus, Settings2, Check, Sun, Moon, Wallet } from 'lucide-react';
 import { Segmented, Sheet, toast, ease } from '../components/ui';
-import { BotPlanCard } from '../components/BotPlan';
+import { StrategyMoney } from '../components/StrategyMoney';
 import { openStrategyAccount } from '../lib/tradingCats';
 import { Sortable } from '../components/Sortable';
-import { useStore, put, putMany, getState } from '../lib/store';
+import { useStore, put, putMany, getState, setPrefs } from '../lib/store';
 import { REMOTE } from '../lib/supabase';
 import { getUi, setUi, useUi } from '../lib/ui';
 import { useAccounts, alive } from '../lib/calc';
@@ -103,6 +103,12 @@ function useEnsureJobs() {
         { id: uuid(), owner_id: '', name: 'Evening', kind: 'hourly', pay: 'semimonthly', rates: [], color: '#5B5BD6', salary_category_id: find(/cake/i), bonus_category_id: null, tips_category_id: find(/^tips/i), tips_account_id: cash, sort: 1, archived: false },
       ]);
       return;
+    }
+    // 15 Dec 2026: you left the evening job; it's hidden once (shifts and pay history kept), from every device
+    if (!getState().prefs.eveningHidden) {
+      const eve = alive(jobs).filter(j => j.kind === 'hourly' && !j.archived);
+      if (eve.length) putMany('jobs', eve.map(j => ({ ...j, archived: true })));
+      setPrefs({ eveningHidden: true });
     }
     // jobs created by an earlier version: fill in the salary/bonus categories once if we can find them
     const fill = alive(jobs).filter(j => j.kind === 'daily' && !j.salary_category_id && j.bonus_category_id === undefined);
@@ -730,7 +736,6 @@ function Trading() {
   if (!strategies.length) {
     return (
       <div>
-      <BotPlanCard selected={selected} onPick={setSel} />
       <div className="empty">
         <div className="bold" style={{ color: 'var(--ink)', marginBottom: 6 }}>No strategies yet</div>
         <div className="small" style={{ marginBottom: 14 }}>Add each strategy or EA you trade, then log its daily result on the calendar.</div>
@@ -810,7 +815,7 @@ function Trading() {
         </motion.div>
       </AnimatePresence>
 
-      <BotPlanCard selected={selected} onPick={setSel} />
+      <StrategyMoney selected={selected} />
 
       <PnlEntrySheet date={entry} sel={selected} onClose={() => setEntry(null)} />
       <StrategyPicker open={picker} onClose={() => setPicker(false)} selected={selected} onSelect={setSel} />

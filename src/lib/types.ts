@@ -166,6 +166,8 @@ export interface Prefs {
   accountLinks?: Record<string, AccountLink>;   // trading account id → the strategy whose daily P&L its balance follows
   tradingCats?: { root: string | null; byStrategy: Record<string, string> };   // Income › Trading and its subcategory per strategy
   strategyAccounts?: Record<string, string>;      // strategy id → its own trading account ('' = asked to open it, not made yet)
+  tradeOuts?: import('./withdrawals').TradeOuts;  // withdrawals per strategy (Tracker → Trading), pending → received
+  eveningHidden?: boolean;                        // the evening job was hidden once (15 Dec 2026)
   pouches?: import('./pouches').PouchPrefs;      // Pouch Tracker (Tracker tab → Pouches): settings and every pouch logged
   habits?: import('./habits').HabitsPrefs;        // Habit Tracker (Settings → Extra Apps): habits and what you checked each day
 }
