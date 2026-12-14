@@ -410,3 +410,26 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .hb-plain { position: relative; }
 .hb-plain + .hb-plain::before { content: ''; position: absolute; top: 0; left: 14px; right: 0; height: 1px; background: var(--line); z-index: 1; }
 .hb-inline { padding: 4px 14px 16px; background: var(--surface); }
+
+/* Pouch Tracker */
+.pt-timer { text-align: center; padding: 18px 16px 16px; position: relative; }
+.pt-clock { font-size: 46px; font-weight: 700; letter-spacing: 0.01em; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.pt-prog { height: 6px; border-radius: 6px; background: var(--surface-2); overflow: hidden; margin: 12px 8px 0; }
+.pt-prog > div { height: 100%; border-radius: 6px; }
+.pt-badge { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; padding: 5px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 12.5px; font-weight: 600; }
+.pt-ticks { display: flex; justify-content: center; gap: 5px; flex-wrap: wrap; }
+.pt-tick { width: 9px; height: 30px; border-radius: 4px; display: block; transform-origin: bottom; }
+.pt-go { height: 62px; font-size: 17px; margin-top: 12px; border-radius: 20px; box-shadow: 0 10px 26px color-mix(in srgb, var(--accent) 35%, transparent); }
+.pt-ask { margin-top: 12px; border: 1.5px solid var(--expense); }
+.pt-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+.pt-stats .card { margin-top: 0 !important; }
+.pt-stat { padding: 12px 10px; text-align: center; }
+.pt-n { font-size: 24px; font-weight: 700; margin: 2px 0; }
+.pt-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; margin: 0 4px; }
+.pt-chart { padding: 14px 12px 10px; }
+.pt-cols { height: 110px; display: flex; align-items: flex-end; gap: 2px; position: relative; }
+.pt-col { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; position: relative; }
+.pt-bar { background: var(--accent); border-radius: 3px 3px 0 0; display: flex; flex-direction: column; overflow: hidden; min-height: 0; }
+.pt-cn { text-align: center; margin-bottom: 3px; min-height: 14px; }
+.pt-limit { position: absolute; left: 0; right: 0; border-top: 1.5px dashed var(--ink-3); z-index: 1; pointer-events: none; }
+.pt-axis { display: flex; justify-content: space-between; margin-top: 6px; }

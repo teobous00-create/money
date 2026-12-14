@@ -33,6 +33,7 @@ import { RecurringSheet } from './sheets/Recurring';
 import { HiddenSheet } from './sheets/Hidden';
 import { LunaSheet } from './sheets/Settings';
 import { ExtraAppsSheet, HabitsSheet } from './sheets/Habits';
+import { PouchesSheet } from './sheets/Pouches';
 import { LevelBadge, LevelSheet, LevelWatch } from './components/Level';
 
 const MODE_SHORT: Record<PeriodMode, string> = { day: 'Day', week: 'Week', month: 'Month', year: 'Year', all: 'All' };
@@ -269,6 +270,7 @@ function Sheets() {
       <LunaSheet />
       {analytics && <ExtraAppsSheet />}
       {analytics && <HabitsSheet />}
+      {analytics && <PouchesSheet />}
       <LevelSheet />
       <LevelWatch />
     </>

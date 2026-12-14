@@ -166,6 +166,7 @@ export interface Prefs {
   accountLinks?: Record<string, AccountLink>;   // trading account id → the strategy whose daily P&L its balance follows
   tradingCats?: { root: string | null; byStrategy: Record<string, string> };   // Income › Trading and its subcategory per strategy
   strategyAccounts?: Record<string, string>;      // strategy id → its own trading account ('' = asked to open it, not made yet)
+  pouches?: import('./pouches').PouchPrefs;      // Pouch Tracker (Settings → Extra Apps): settings and every pouch logged
   habits?: import('./habits').HabitsPrefs;        // Habit Tracker (Settings → Extra Apps): habits and what you checked each day
 }
 
