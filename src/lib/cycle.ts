@@ -1,11 +1,13 @@
 // Cycle (Tracker tab → Cycle, your account only). Stored in your prefs like the Pouch Tracker (no Supabase change).
 // Never sent to Luna: keep `prefs.cycle` out of ai.ts / aiFacts.ts.
 import { setPrefs, getState } from './store';
-import { addDays, fromISO, toISO } from './format';
+import { addDays, fromISO, toISO, uuid } from './format';
 
 export type PhaseId = 'period' | 'follicular' | 'ovulation' | 'luteal' | 'pms';
 export interface PhaseText { hormones: string; expect: string; you: string }
 export interface DayLog { tags: string[]; note?: string }
+
+export interface Help { id: string; name: string; log: Record<string, 1 | -1> }   // day → it helped / it didn't
 
 export interface CyclePrefs {
   v: number;
@@ -13,6 +15,7 @@ export interface CyclePrefs {
   bleed: number;                                      // days the period lasts
   starts: string[];                                   // first days of a period (YYYY-MM-DD), oldest first
   days: Record<string, DayLog>;                       // what you noticed on a day
+  helps?: Help[];                                     // what helps her, and how it went each day
   texts?: Partial<Record<PhaseId, PhaseText>>;        // your own version of a phase's texts
 }
 
@@ -143,6 +146,55 @@ export function hints(c: CyclePrefs, day: string): Hints | null {
   const lastTime = [...count].filter(([tag, s]) => !!prev && s.has(prev) && !likely.some(l => l.tag === tag)).map(([tag]) => tag);
   const notes = near.filter(x => x.log.note).sort((x, y) => (x.d < y.d ? 1 : -1)).slice(0, 3).map(x => ({ day: x.d, text: x.log.note! }));
   return { from: Math.max(1, a.n - 1), to: Math.min(c.len, a.n + 1), total, likely, lastTime, notes };
+}
+
+// ---- what helps her
+
+/** Adds something to the list. False when it's empty or already there. */
+export function addHelp(name: string): boolean {
+  const n = name.trim();
+  const list = getCycle().helps ?? [];
+  if (!n || list.some(h => h.name.toLocaleLowerCase('el') === n.toLocaleLowerCase('el'))) return false;
+  saveCycle({ helps: [...list, { id: uuid(), name: n, log: {} }] });
+  return true;
+}
+export const removeHelp = (id: string) => saveCycle({ helps: (getCycle().helps ?? []).filter(h => h.id !== id) });
+
+/** Marks how it went on a day; the same mark again clears it. */
+export function rateHelp(id: string, day: string, v: 1 | -1) {
+  saveCycle({ helps: (getCycle().helps ?? []).map(h => {
+    if (h.id !== id) return h;
+    const log = { ...h.log };
+    if (log[day] === v) delete log[day]; else log[day] = v;
+    return { ...h, log };
+  }) });
+}
+
+export function helpScore(h: Help) {
+  const v = Object.values(h.log);
+  const yes = v.filter(x => x > 0).length;
+  return { yes, total: v.length, net: 2 * yes - v.length };
+}
+
+const HARD = ['Κράμπες', 'Πονοκέφαλος', 'Κούραση', 'Ευαισθησία', 'Εκνευρισμός', 'Θέλει χώρο', 'Θέλει αγκαλιά'];
+
+/** A day that is, or by phase / earlier notes may be, a hard one. */
+export function hardDay(c: CyclePrefs, day: string): boolean {
+  const a = at(c, day);
+  const h = hints(c, day);
+  const tags = [...(c.days[day]?.tags ?? []), ...(h?.likely.map(l => l.tag) ?? []), ...(h?.lastTime ?? [])];
+  return a?.phase === 'period' || a?.phase === 'pms' || tags.some(t => HARD.includes(t));
+}
+
+/** What to try first: worked in this phase, then worked at all, then not tried yet. Things that mostly didn't help are left out. */
+export function bestHelps(c: CyclePrefs, day: string) {
+  const phase = at(c, day)?.phase;
+  return (c.helps ?? []).map(h => ({
+    h, ...helpScore(h),
+    here: Object.entries(h.log).reduce((s, [d, v]) => s + (phase && at(c, d)?.phase === phase ? v : 0), 0),
+  })).filter(x => !x.total || x.net > 0)
+    .sort((x, y) => Number(!!y.total) - Number(!!x.total) || y.here - x.here || y.net - x.net)
+    .slice(0, 4);
 }
 
 /** The weeks of a month (Monday first), with nulls around it. */

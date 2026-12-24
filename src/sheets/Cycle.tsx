@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ChevronLeft, ChevronRight, Droplet, Pencil, Trash2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Droplet, Pencil, Plus, ThumbsDown, ThumbsUp, Trash2 } from 'lucide-react';
 import { ease, toast } from '../components/ui';
 import { useStore } from '../lib/store';
 import { fromISO, haptic, toISO, todayISO } from '../lib/format';
 import {
-  PHASES, TAGS, addStart, at, daysTo, getCycle, hints, monthCells, patterns, phaseOf, putCycle, removeStart, saveCycle, saveDay, saveText, spans, textOf,
+  PHASES, TAGS, addHelp, addStart, at, bestHelps, hardDay, helpScore, rateHelp, removeHelp, daysTo, getCycle, hints, monthCells, patterns, phaseOf, putCycle, removeStart, saveCycle, saveDay, saveText, spans, textOf,
   type CyclePrefs, type PhaseId, type PhaseText,
 } from '../lib/cycle';
 
@@ -32,9 +32,11 @@ export function CyclePanel() {
       )}
       <StartForm c={c} today={today} />
       {now && <HintsCard c={c} day={today} />}
+      {now && <TryFirst c={c} today={today} />}
       {now && <PhaseCard key={now.phase} c={c} id={now.phase} open />}
       <Calendar c={c} today={today} day={day} setDay={setDay} />
       <DayForm key={day} c={c} day={day} today={today} />
+      <Helps c={c} day={day > today ? today : day} today={today} />
       <Patterns c={c} />
       <div className="section">
         <div className="section-head"><span className="section-title">Όλες οι φάσεις</span></div>
@@ -224,6 +226,62 @@ function DayForm({ c, day, today }: { c: CyclePrefs; day: string; today: string 
           <textarea className="input about" aria-label="Σημείωση" placeholder="Τι βοήθησε, τι την ενόχλησε…" value={note} onChange={e => setNote(e.target.value)} onBlur={commit} style={{ ...soft, minHeight: 64, marginTop: 10 }} />
         </>
       )}
+    </div>
+  );
+}
+
+/** On hard days: what worked before, best first. */
+function TryFirst({ c, today }: { c: CyclePrefs; today: string }) {
+  const best = hardDay(c, today) ? bestHelps(c, today) : [];
+  if (!best.length) return null;
+  return (
+    <div className="card" style={{ marginTop: 12 }}>
+      <div className="bold">Δοκίμασε πρώτα</div>
+      {best.map(b => (
+        <div key={b.h.id} className="row" style={{ gap: 8, marginTop: 8 }}>
+          <span className="grow" style={{ overflowWrap: 'anywhere' }}>{b.h.name}</span>
+          <span className="small muted num" style={{ flex: 'none' }}>{b.total ? `βοήθησε ${b.yes} στις ${b.total}` : 'αδοκίμαστο'}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Helps({ c, day, today }: { c: CyclePrefs; day: string; today: string }) {
+  const [name, setName] = useState('');
+  const [edit, setEdit] = useState(false);
+  const list = c.helps ?? [];
+  const add = () => { if (!name.trim()) return; if (addHelp(name)) { haptic(); setName(''); } else toast('Υπάρχει ήδη'); };
+  const del = (id: string) => { const before = getCycle(); removeHelp(id); undo('Διαγράφηκε', before); };
+  return (
+    <div className="section">
+      <div className="section-head">
+        <span className="section-title">Τι τη βοηθάει</span>
+        {list.length > 0 && <button className="small bold" style={{ color: 'var(--accent)' }} onClick={() => setEdit(e => !e)}>{edit ? 'Τέλος' : 'Διαγραφή'}</button>}
+      </div>
+      <div className="list">
+        {list.map(h => {
+          const s = helpScore(h);
+          const mark = (v: 1 | -1, label: string, color: string, I: typeof ThumbsUp) => (
+            <button className="iconbtn" aria-label={`${h.name}: ${label}`} aria-pressed={h.log[day] === v} onClick={() => { haptic(); rateHelp(h.id, day, v); }}
+              style={h.log[day] === v ? { background: color, color: 'var(--surface)' } : undefined}><I size={18} /></button>
+          );
+          return (
+            <div key={h.id} className="list-row hb-plain" style={{ gap: 8 }}>
+              <span className="grow" style={{ overflowWrap: 'anywhere', minWidth: 0 }}>{h.name}
+                <div className="tiny muted num">{s.total ? `Βοήθησε ${s.yes} στις ${s.total}` : 'Αδοκίμαστο'}</div>
+              </span>
+              {edit ? <button className="iconbtn" aria-label={`Διαγραφή: ${h.name}`} onClick={() => del(h.id)}><Trash2 size={17} /></button>
+                : <>{mark(1, 'βοήθησε', 'var(--income)', ThumbsUp)}{mark(-1, 'δεν βοήθησε', 'var(--expense)', ThumbsDown)}</>}
+            </div>
+          );
+        })}
+        <div className="list-row hb-plain" style={{ gap: 8 }}>
+          <input className="input" aria-label="Νέο: τι τη βοηθάει" placeholder="π.χ. θερμοφόρα" maxLength={60} value={name} onChange={e => setName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') add(); }} style={soft} />
+          <button className="iconbtn" aria-label="Προσθήκη" onClick={add}><Plus size={20} /></button>
+        </div>
+      </div>
+      {list.length > 0 && !edit && <div className="tiny muted" style={{ padding: '8px 6px 0' }}>Σημειώνεις για: {day === today ? 'σήμερα' : dayFmt.format(fromISO(day))}. Για άλλη μέρα, διάλεξέ την στο ημερολόγιο.</div>}
     </div>
   );
 }
