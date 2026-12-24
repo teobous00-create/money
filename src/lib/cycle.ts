@@ -117,6 +117,34 @@ export function patterns(c: CyclePrefs) {
   return { total, rows };
 }
 
+export interface Hints {
+  from: number; to: number;                       // the cycle days looked at
+  total: number;                                  // earlier cycles with notes (the latest 6)
+  likely: { tag: string; n: number }[];           // in at least 2 of them, and at least half (needs 3)
+  lastTime: string[];                             // noted in the previous cycle, not (yet) likely
+  notes: { day: string; text: string }[];         // what you wrote on those days, newest first
+}
+
+/** What earlier cycles say about a day: your notes from the same cycle day, one day either side. */
+export function hints(c: CyclePrefs, day: string): Hints | null {
+  const a = at(c, day);
+  if (!a) return null;
+  const past = Object.entries(c.days).flatMap(([d, log]) => {
+    const x = d < a.start ? at(c, d) : null;
+    return x ? [{ d, log, n: x.n, start: x.start }] : [];
+  });
+  const cycles = [...new Set(past.map(x => x.start))].sort().slice(-6);
+  const total = cycles.length;
+  const near = past.filter(x => Math.abs(x.n - a.n) <= 1 && cycles.includes(x.start));
+  const count = new Map<string, Set<string>>();
+  for (const x of near) for (const t of x.log.tags) count.set(t, (count.get(t) ?? new Set()).add(x.start));
+  const likely = total < 3 ? [] : [...count].map(([tag, s]) => ({ tag, n: s.size })).filter(x => x.n >= 2 && x.n * 2 >= total).sort((x, y) => y.n - x.n);
+  const prev = at(c, addDays(a.start, -1))?.start;
+  const lastTime = [...count].filter(([tag, s]) => !!prev && s.has(prev) && !likely.some(l => l.tag === tag)).map(([tag]) => tag);
+  const notes = near.filter(x => x.log.note).sort((x, y) => (x.d < y.d ? 1 : -1)).slice(0, 3).map(x => ({ day: x.d, text: x.log.note! }));
+  return { from: Math.max(1, a.n - 1), to: Math.min(c.len, a.n + 1), total, likely, lastTime, notes };
+}
+
 /** The weeks of a month (Monday first), with nulls around it. */
 export function monthCells(ym: string): (string | null)[] {
   const [y, m] = ym.split('-').map(Number);

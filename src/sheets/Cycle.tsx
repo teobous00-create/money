@@ -5,7 +5,7 @@ import { ease, toast } from '../components/ui';
 import { useStore } from '../lib/store';
 import { fromISO, haptic, toISO, todayISO } from '../lib/format';
 import {
-  PHASES, TAGS, addStart, at, daysTo, getCycle, monthCells, patterns, phaseOf, putCycle, removeStart, saveCycle, saveDay, saveText, spans, textOf,
+  PHASES, TAGS, addStart, at, daysTo, getCycle, hints, monthCells, patterns, phaseOf, putCycle, removeStart, saveCycle, saveDay, saveText, spans, textOf,
   type CyclePrefs, type PhaseId, type PhaseText,
 } from '../lib/cycle';
 
@@ -31,6 +31,7 @@ export function CyclePanel() {
         </div>
       )}
       <StartForm c={c} today={today} />
+      {now && <HintsCard c={c} day={today} />}
       {now && <PhaseCard key={now.phase} c={c} id={now.phase} open />}
       <Calendar c={c} today={today} day={day} setDay={setDay} />
       <DayForm key={day} c={c} day={day} today={today} />
@@ -67,6 +68,37 @@ function Ring({ c, n, phase, next, today }: { c: CyclePrefs; n: number; phase: P
       <div className="small muted">Επόμενη περίοδος {inDays(daysTo(today, next))} · {dayFmt.format(fromISO(next))}</div>
     </div>
   );
+}
+
+/** What your own notes say about these days of the cycle. */
+function HintsBody({ c, day }: { c: CyclePrefs; day: string }) {
+  const h = hints(c, day);
+  if (!h || (!h.likely.length && !h.lastTime.length && !h.notes.length)) return null;
+  const block = { marginTop: 10, lineHeight: 1.45 };
+  return (
+    <>
+      <div className="tiny muted num">Από τις σημειώσεις σου · μέρες {h.from}-{h.to}</div>
+      {h.likely.length > 0 && (
+        <div style={block}>
+          <div className="tiny muted">Λογικά</div>
+          {h.likely.map(l => <div key={l.tag}><b>{l.tag}</b> <span className="small muted num">{l.n} από {h.total} κύκλους</span></div>)}
+        </div>
+      )}
+      {h.lastTime.length > 0 && <div style={block}><div className="tiny muted">Την προηγούμενη φορά</div>{h.lastTime.join(', ')}</div>}
+      {h.notes.length > 0 && (
+        <div style={block}>
+          <div className="tiny muted">Είχες γράψει</div>
+          {h.notes.map(n => <div key={n.day} style={{ overflowWrap: 'anywhere' }}>«{n.text}» <span className="tiny muted">{dayFmt.format(fromISO(n.day))}</span></div>)}
+        </div>
+      )}
+    </>
+  );
+}
+
+function HintsCard({ c, day }: { c: CyclePrefs; day: string }) {
+  const h = hints(c, day);
+  if (!h || (!h.likely.length && !h.lastTime.length && !h.notes.length)) return null;
+  return <div className="card" style={{ marginTop: 12 }}><HintsBody c={c} day={day} /></div>;
 }
 
 function StartForm({ c, today }: { c: CyclePrefs; today: string }) {
@@ -184,7 +216,7 @@ function DayForm({ c, day, today }: { c: CyclePrefs; day: string; today: string 
         <span className="bold grow">{day === today ? 'Σήμερα' : dayFmt.format(fromISO(day))}</span>
         {a && <span className="tiny bold" style={{ color: phaseOf(a.phase).color }}>Μέρα {a.n} · {phaseOf(a.phase).name}</span>}
       </div>
-      {day > today ? <div className="small muted" style={{ marginTop: 6 }}>Πρόβλεψη. Σημειώνεις μόνο ως σήμερα.</div> : (
+      {day > today ? <div style={{ marginTop: 6 }}><HintsBody c={c} day={day} /><div className="small muted" style={{ marginTop: 6 }}>Σημειώνεις μόνο ως σήμερα.</div></div> : (
         <>
           <div className="hb-days">
             {TAGS.map(t => <button key={t} className={`chip${log.tags.includes(t) ? ' on' : ''}`} aria-pressed={log.tags.includes(t)} onClick={() => tap(t)}>{t}</button>)}
