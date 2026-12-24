@@ -43,7 +43,8 @@ export const PHASES: { id: PhaseId; name: string; color: string; text: PhaseText
 ];
 export const phaseOf = (id: PhaseId) => PHASES.find(p => p.id === id)!;
 
-export const TAGS = ['Αίμα', 'Κράμπες', 'Πονοκέφαλος', 'Κούραση', 'Ενέργεια', 'Καλή διάθεση', 'Ευαισθησία', 'Εκνευρισμός', 'Θέλει χώρο', 'Θέλει αγκαλιά'];
+export const TAGS = ['Αίμα', 'Κράμπες', 'Πονοκέφαλος', 'Κούραση', 'Ενέργεια', 'Καλή διάθεση', 'Ευαισθησία', 'Εκνευρισμός'];
+export const WANT_TAGS = ['Θέλει αγκαλιά', 'Όχι αγκαλιά', 'Θέλει σεξ', 'Όχι σεξ', 'Θέλει κουβέντα', 'Θέλει ηρεμία', 'Θέλει βόλτα', 'Θέλει χώρο', 'Θέλει να είμαστε μαζί'];
 
 const EMPTY: CyclePrefs = { v: 1, len: 28, bleed: 5, starts: [], days: {} };
 export const getCycle = (): CyclePrefs => getState().prefs.cycle ?? EMPTY;
@@ -176,7 +177,7 @@ export function helpScore(h: Help) {
   return { yes, total: v.length, net: 2 * yes - v.length };
 }
 
-const HARD = ['Κράμπες', 'Πονοκέφαλος', 'Κούραση', 'Ευαισθησία', 'Εκνευρισμός', 'Θέλει χώρο', 'Θέλει αγκαλιά'];
+const HARD = ['Κράμπες', 'Πονοκέφαλος', 'Κούραση', 'Ευαισθησία', 'Εκνευρισμός', 'Θέλει χώρο', 'Θέλει αγκαλιά', 'Όχι αγκαλιά', 'Θέλει ηρεμία'];
 
 /** A day that is, or by phase / earlier notes may be, a hard one. */
 export function hardDay(c: CyclePrefs, day: string): boolean {
@@ -195,6 +196,58 @@ export function bestHelps(c: CyclePrefs, day: string) {
   })).filter(x => !x.total || x.net > 0)
     .sort((x, y) => Number(!!y.total) - Number(!!x.total) || y.here - x.here || y.net - x.net)
     .slice(0, 4);
+}
+
+// ---- what she may want
+
+export interface Want { text: string; n?: number }     // n = in how many earlier cycles you noted it (none = a general guess)
+
+const OWN_TEXT: Record<string, string> = {
+  'Θέλει αγκαλιά': 'Αγκαλιά', 'Όχι αγκαλιά': 'Όχι αγκαλιά', 'Θέλει σεξ': 'Περισσότερη διάθεση για σεξ', 'Όχι σεξ': 'Όχι σεξ', 'Θέλει κουβέντα': 'Κουβέντα',
+  'Θέλει ηρεμία': 'Ηρεμία', 'Θέλει βόλτα': 'Βόλτα', 'Θέλει χώρο': 'Λίγο χρόνο μόνη της', 'Θέλει να είμαστε μαζί': 'Να είστε μαζί',
+};
+/** Your notes on the left replace the general guesses on the right. */
+const AGAINST: Record<string, string[]> = {
+  'Θέλει αγκαλιά': ['Όχι αγκαλιά', 'Θέλει χώρο'], 'Όχι αγκαλιά': ['Θέλει αγκαλιά'], 'Θέλει σεξ': ['Όχι σεξ'], 'Όχι σεξ': ['Θέλει σεξ'],
+  'Θέλει χώρο': ['Θέλει να είμαστε μαζί', 'Θέλει αγκαλιά'], 'Θέλει να είμαστε μαζί': ['Θέλει χώρο'], 'Θέλει ηρεμία': ['Θέλει βόλτα'], 'Θέλει βόλτα': ['Θέλει ηρεμία'],
+};
+
+/** General guesses for a day of a 28-day cycle, most useful first. */
+function guesses(d: number): { tags: string[]; text: string }[] {
+  const on = (a: number, b: number) => d >= a && d <= b;
+  const out: { tags: string[]; text: string }[] = [];
+  const add = (ok: boolean, text: string, ...tags: string[]) => { if (ok) out.push({ tags, text }); };
+  const near = on(23, 28) || on(1, 3), far = on(25, 28) || on(1, 2);
+  add(on(11, 14), 'Περισσότερη διάθεση για σεξ', 'Θέλει σεξ');
+  add(near, 'Ηρεμία', 'Θέλει ηρεμία');
+  add(near && far, 'Αγκαλιά ή χώρο: ρώτα την', 'Θέλει αγκαλιά', 'Όχι αγκαλιά', 'Θέλει χώρο');
+  add(near && !far, 'Αγκαλιά', 'Θέλει αγκαλιά');
+  add(on(23, 28), 'Να την ακούσεις, χωρίς λύσεις', 'Θέλει κουβέντα');
+  add(on(6, 16), 'Βόλτα', 'Θέλει βόλτα');
+  add(on(6, 14), 'Κουβέντα, και για σοβαρά θέματα', 'Θέλει κουβέντα');
+  add(on(6, 22), 'Να κάνετε κάτι μαζί', 'Θέλει να είμαστε μαζί');
+  add(on(6, 10), 'Διάθεση για σεξ', 'Θέλει σεξ');
+  add(on(25, 28) || on(1, 3), 'Όχι σεξ', 'Όχι σεξ');
+  add(near, 'Να είστε μαζί στο σπίτι', 'Θέλει να είμαστε μαζί');
+  add(!on(6, 16), 'Μια μικρή βόλτα', 'Θέλει βόλτα');
+  return out;
+}
+
+/** What she may want on a day: what you noted in earlier cycles first, then the general guesses that don't clash with it. */
+export function wants(c: CyclePrefs, day: string): { list: Want[]; total: number; tension: Want | null } | null {
+  const a = at(c, day);
+  const h = hints(c, day);
+  if (!a || !h) return null;
+  const ov = c.len - 14;
+  const d = a.n >= ov ? a.n - c.len + 28 : Math.min(a.n, 13);     // the same spot in a 28-day cycle
+  const own = h.likely.filter(l => WANT_TAGS.includes(l.tag));
+  const drop = new Set(own.flatMap(o => [o.tag, ...(AGAINST[o.tag] ?? [])]));
+  const mad = h.likely.find(l => l.tag === 'Εκνευρισμός');
+  return {
+    list: [...own.map(o => ({ text: OWN_TEXT[o.tag], n: o.n })), ...guesses(d).filter(g => !g.tags.some(t => drop.has(t))).map(g => ({ text: g.text }))],
+    total: h.total,
+    tension: mad ? { text: '', n: mad.n } : d >= 24 ? { text: '' } : null,
+  };
 }
 
 /** The weeks of a month (Monday first), with nulls around it. */

@@ -421,6 +421,8 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .cy-mark { position: absolute; bottom: 3px; left: 50%; transform: translateX(-50%); }
 .cy-dot { width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
 
+.cy-note { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); line-height: 1.45; }
+
 /* Pouch Tracker */
 .pt-timer { text-align: center; padding: 18px 16px 16px; position: relative; }
 .pt-clock { font-size: 46px; font-weight: 700; letter-spacing: 0.01em; margin-top: 4px; font-variant-numeric: tabular-nums; }

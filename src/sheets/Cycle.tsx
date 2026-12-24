@@ -5,7 +5,7 @@ import { ease, toast } from '../components/ui';
 import { useStore } from '../lib/store';
 import { fromISO, haptic, toISO, todayISO } from '../lib/format';
 import {
-  PHASES, TAGS, addHelp, addStart, at, bestHelps, hardDay, helpScore, rateHelp, removeHelp, daysTo, getCycle, hints, monthCells, patterns, phaseOf, putCycle, removeStart, saveCycle, saveDay, saveText, spans, textOf,
+  PHASES, TAGS, WANT_TAGS, wants, addHelp, addStart, at, bestHelps, hardDay, helpScore, rateHelp, removeHelp, daysTo, getCycle, hints, monthCells, patterns, phaseOf, putCycle, removeStart, saveCycle, saveDay, saveText, spans, textOf,
   type CyclePrefs, type PhaseId, type PhaseText,
 } from '../lib/cycle';
 
@@ -31,6 +31,7 @@ export function CyclePanel() {
         </div>
       )}
       <StartForm c={c} today={today} />
+      {now && <div className="card" style={{ marginTop: 12 }}><Wants c={c} day={today} title="Σήμερα ίσως θέλει" /></div>}
       {now && <HintsCard c={c} day={today} />}
       {now && <TryFirst c={c} today={today} />}
       {now && <PhaseCard key={now.phase} c={c} id={now.phase} open />}
@@ -72,9 +73,36 @@ function Ring({ c, n, phase, next, today }: { c: CyclePrefs; n: number; phase: P
   );
 }
 
+/** A direction for the day: from your notes when there are enough, otherwise general guesses. */
+function Wants({ c, day, title }: { c: CyclePrefs; day: string; title: string }) {
+  const [all, setAll] = useState(false);
+  const w = wants(c, day);
+  if (!w) return null;
+  const rows = all ? w.list : w.list.slice(0, 3);
+  const from = (n?: number) => (n ? `σημειώσεις σου · ${n} από ${w.total}` : 'γενική εικασία');
+  return (
+    <>
+      <div className="bold">{title}</div>
+      {rows.map(x => (
+        <div key={x.text} className="row" style={{ gap: 8, marginTop: 8 }}>
+          <span className="grow">{x.text}</span>
+          <span className="tiny num" style={{ flex: 'none', color: x.n ? 'var(--accent)' : 'var(--ink-2)' }}>{from(x.n)}</span>
+        </div>
+      ))}
+      {w.list.length > 3 && <button className="small bold" style={{ color: 'var(--accent)', marginTop: 10 }} aria-expanded={all} onClick={() => setAll(v => !v)}>{all ? 'Λιγότερα' : `Δες και τα υπόλοιπα (${w.list.length - 3})`}</button>}
+      {w.tension && (
+        <div className="cy-note small">
+          <b>Πιο εύκολη ένταση.</b> Άφησε τα δύσκολα θέματα για άλλη μέρα, αν δεν επείγουν. <span className="tiny muted num">{from(w.tension.n)}</span>
+        </div>
+      )}
+      <div className="tiny muted" style={{ marginTop: 10 }}>Κατεύθυνση, όχι απάντηση. Τι θέλει το δείχνει ή το λέει εκείνη.</div>
+    </>
+  );
+}
+
 /** What your own notes say about these days of the cycle. */
 function HintsBody({ c, day }: { c: CyclePrefs; day: string }) {
-  const h = hints(c, day);
+  const h = notesFor(c, day);
   if (!h || (!h.likely.length && !h.lastTime.length && !h.notes.length)) return null;
   const block = { marginTop: 10, lineHeight: 1.45 };
   return (
@@ -97,8 +125,14 @@ function HintsBody({ c, day }: { c: CyclePrefs; day: string }) {
   );
 }
 
-function HintsCard({ c, day }: { c: CyclePrefs; day: string }) {
+/** The wants that are likely are already on the wants card. */
+function notesFor(c: CyclePrefs, day: string) {
   const h = hints(c, day);
+  return h && { ...h, likely: h.likely.filter(l => !WANT_TAGS.includes(l.tag)) };
+}
+
+function HintsCard({ c, day }: { c: CyclePrefs; day: string }) {
+  const h = notesFor(c, day);
   if (!h || (!h.likely.length && !h.lastTime.length && !h.notes.length)) return null;
   return <div className="card" style={{ marginTop: 12 }}><HintsBody c={c} day={day} /></div>;
 }
@@ -218,11 +252,16 @@ function DayForm({ c, day, today }: { c: CyclePrefs; day: string; today: string 
         <span className="bold grow">{day === today ? 'Σήμερα' : dayFmt.format(fromISO(day))}</span>
         {a && <span className="tiny bold" style={{ color: phaseOf(a.phase).color }}>Μέρα {a.n} · {phaseOf(a.phase).name}</span>}
       </div>
-      {day > today ? <div style={{ marginTop: 6 }}><HintsBody c={c} day={day} /><div className="small muted" style={{ marginTop: 6 }}>Σημειώνεις μόνο ως σήμερα.</div></div> : (
+      {day > today ? <div style={{ marginTop: 10 }}><Wants c={c} day={day} title="Ίσως θέλει" /><div style={{ height: 12 }} /><HintsBody c={c} day={day} /><div className="small muted" style={{ marginTop: 6 }}>Σημειώνεις μόνο ως σήμερα.</div></div> : (
         <>
-          <div className="hb-days">
-            {TAGS.map(t => <button key={t} className={`chip${log.tags.includes(t) ? ' on' : ''}`} aria-pressed={log.tags.includes(t)} onClick={() => tap(t)}>{t}</button>)}
-          </div>
+          {[['Πώς ήταν', TAGS] as const, ['Τι ήθελε', WANT_TAGS] as const].map(([label, tags]) => (
+            <div key={label} style={{ marginTop: 10 }}>
+              <div className="tiny muted">{label}</div>
+              <div className="hb-days" style={{ marginTop: 6 }}>
+                {tags.map(t => <button key={t} className={`chip${log.tags.includes(t) ? ' on' : ''}`} aria-pressed={log.tags.includes(t)} onClick={() => tap(t)}>{t}</button>)}
+              </div>
+            </div>
+          ))}
           <textarea className="input about" aria-label="Σημείωση" placeholder="Τι βοήθησε, τι την ενόχλησε…" value={note} onChange={e => setNote(e.target.value)} onBlur={commit} style={{ ...soft, minHeight: 64, marginTop: 10 }} />
         </>
       )}
