@@ -411,6 +411,16 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .hb-plain + .hb-plain::before { content: ''; position: absolute; top: 0; left: 14px; right: 0; height: 1px; background: var(--line); z-index: 1; }
 .hb-inline { padding: 4px 14px 16px; background: var(--surface); }
 
+/* Cycle */
+.cy-ring { position: relative; text-align: center; padding: 14px 16px 16px; }
+.cy-ring svg { display: block; margin: 0 auto 8px; }
+.cy-mid { position: absolute; left: 0; right: 0; top: 74px; }
+.cy-n { font-size: 44px; font-weight: 700; line-height: 1.1; }
+.cy-phase { margin-top: 12px; border-left: 4px solid; }
+.cy-cell { position: relative; }
+.cy-mark { position: absolute; bottom: 3px; left: 50%; transform: translateX(-50%); }
+.cy-dot { width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
+
 /* Pouch Tracker */
 .pt-timer { text-align: center; padding: 18px 16px 16px; position: relative; }
 .pt-clock { font-size: 46px; font-weight: 700; letter-spacing: 0.01em; margin-top: 4px; font-variant-numeric: tabular-nums; }

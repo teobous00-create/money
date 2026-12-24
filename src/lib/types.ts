@@ -169,6 +169,7 @@ export interface Prefs {
   tradeOuts?: import('./withdrawals').TradeOuts;  // withdrawals per strategy (Tracker → Trading), pending → received
   eveningHidden?: boolean;                        // the evening job was hidden once (15 Dec 2026)
   pouches?: import('./pouches').PouchPrefs;      // Pouch Tracker (Tracker tab → Pouches): settings and every pouch logged
+  cycle?: import('./cycle').CyclePrefs;          // Cycle (Tracker tab → Cycle): period starts, notes per day, your own phase texts
   habits?: import('./habits').HabitsPrefs;        // Habit Tracker (Settings → Extra Apps): habits and what you checked each day
 }
 

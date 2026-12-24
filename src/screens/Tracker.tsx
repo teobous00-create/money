@@ -20,6 +20,7 @@ import {
 import type { Job, Strategy } from '../lib/types';
 import { parseNum } from '../sheets/AccountEdit';
 import { PouchesPanel } from '../sheets/Pouches';
+import { CyclePanel } from '../sheets/Cycle';
 
 const monthFmt = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' });
 const dayFmt = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
@@ -30,8 +31,8 @@ const lsGet = (k: string) => { try { return localStorage.getItem(k); } catch { r
 const lsSet = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* ignore */ } };
 const signed = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '') + num(Math.abs(v));
 
-type Section = 'work' | 'trading' | 'pouches';
-const SECTIONS: Section[] = ['work', 'trading', 'pouches'];
+type Section = 'work' | 'trading' | 'pouches' | 'cycle';
+const SECTIONS: Section[] = ['work', 'trading', 'pouches', 'cycle'];
 let lastSection: Section = SECTIONS.includes(lsGet('money:tracker') as Section) ? (lsGet('money:tracker') as Section) : 'work';
 
 export function TrackerScreen() {
@@ -42,10 +43,10 @@ export function TrackerScreen() {
   return (
     <div className="screen" style={{ width: '100%' }}>
       <Segmented value={section} onChange={setSection} style={{ margin: '4px 0 12px' }}
-        options={[{ value: 'work', label: 'Work' }, { value: 'trading', label: 'Trading' }, { value: 'pouches', label: 'Pouches' }]} />
+        options={[{ value: 'work', label: 'Work' }, { value: 'trading', label: 'Trading' }, { value: 'pouches', label: 'Pouches' }, { value: 'cycle', label: 'Cycle' }]} />
       <AnimatePresence mode="wait" initial={false}>
         <motion.div key={section} initial={{ opacity: 0, x: section === 'work' ? -16 : 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2, ease }}>
-          {section === 'work' ? <Work /> : section === 'trading' ? <Trading /> : <PouchesPanel />}
+          {section === 'work' ? <Work /> : section === 'trading' ? <Trading /> : section === 'pouches' ? <PouchesPanel /> : <CyclePanel />}
         </motion.div>
       </AnimatePresence>
     </div>
