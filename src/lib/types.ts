@@ -171,6 +171,7 @@ export interface Prefs {
   puffs?: import('./puffs').PuffPrefs;            // Puff Tracker (Tracker tab → Puffs): counter readings and the goals
   pouches?: unknown;                              // the old Pouch Tracker's data (removed 28 Dec 2026), kept as it was
   cycle?: import('./cycle').CyclePrefs;          // Cycle (Tracker tab → Cycle): period starts, notes per day, your own phase texts
+  health?: import('./health').HealthPrefs;        // Health (Tracker tab → Health): circuit workouts and body measurements
   habits?: import('./habits').HabitsPrefs;        // Habit Tracker (Settings → Extra Apps): habits and what you checked each day
 }
 

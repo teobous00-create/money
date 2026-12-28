@@ -21,6 +21,7 @@ import type { Job, Strategy } from '../lib/types';
 import { parseNum } from '../sheets/AccountEdit';
 import { PuffsPanel } from '../sheets/Puffs';
 import { CyclePanel } from '../sheets/Cycle';
+import { HealthPanel } from '../sheets/Health';
 
 const monthFmt = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' });
 const dayFmt = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
@@ -31,8 +32,8 @@ const lsGet = (k: string) => { try { return localStorage.getItem(k); } catch { r
 const lsSet = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* ignore */ } };
 const signed = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '') + num(Math.abs(v));
 
-type Section = 'work' | 'trading' | 'puffs' | 'cycle';
-const SECTIONS: Section[] = ['work', 'trading', 'puffs', 'cycle'];
+type Section = 'work' | 'trading' | 'puffs' | 'cycle' | 'health';
+const SECTIONS: Section[] = ['work', 'trading', 'puffs', 'cycle', 'health'];
 let lastSection: Section = SECTIONS.includes(lsGet('money:tracker') as Section) ? (lsGet('money:tracker') as Section) : 'work';
 
 export function TrackerScreen() {
@@ -43,10 +44,10 @@ export function TrackerScreen() {
   return (
     <div className="screen" style={{ width: '100%' }}>
       <Segmented value={section} onChange={setSection} style={{ margin: '4px 0 12px' }}
-        options={[{ value: 'work', label: 'Work' }, { value: 'trading', label: 'Trading' }, { value: 'puffs', label: 'Puffs' }, { value: 'cycle', label: 'Cycle' }]} />
+        options={[{ value: 'work', label: 'Work' }, { value: 'trading', label: 'Trading' }, { value: 'puffs', label: 'Puffs' }, { value: 'cycle', label: 'Cycle' }, { value: 'health', label: 'Health' }]} />
       <AnimatePresence mode="wait" initial={false}>
         <motion.div key={section} initial={{ opacity: 0, x: section === 'work' ? -16 : 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2, ease }}>
-          {section === 'work' ? <Work /> : section === 'trading' ? <Trading /> : section === 'puffs' ? <PuffsPanel /> : <CyclePanel />}
+          {section === 'work' ? <Work /> : section === 'trading' ? <Trading /> : section === 'puffs' ? <PuffsPanel /> : section === 'cycle' ? <CyclePanel /> : <HealthPanel />}
         </motion.div>
       </AnimatePresence>
     </div>

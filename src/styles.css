@@ -445,3 +445,23 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .pt-cn { text-align: center; margin-bottom: 3px; min-height: 14px; }
 .pt-limit { position: absolute; left: 0; right: 0; border-top: 1.5px dashed var(--ink-3); z-index: 1; pointer-events: none; }
 .pt-axis { display: flex; justify-content: space-between; margin-top: 6px; }
+
+/* Health */
+.hl-i { width: 24px; height: 24px; flex: none; border-radius: 8px; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-size: 12.5px; font-weight: 650; }
+.hl-dots { display: flex; justify-content: center; gap: 6px; }
+.hl-dots span { width: 34px; height: 6px; border-radius: 6px; background: var(--surface-3); transition: background .3s; }
+.hl-dots .on { background: var(--accent); }
+.hl-dots .now { background: color-mix(in srgb, var(--accent) 45%, var(--surface-3)); }
+.hl-set { padding: 12px 14px; background: var(--surface); }
+.hl-step { flex: 1; min-width: 0; display: flex; align-items: center; height: 48px; border-radius: 14px; background: var(--surface-2); }
+.hl-step button { width: 42px; height: 48px; flex: none; display: grid; place-items: center; color: var(--ink-2); }
+.hl-step button:active { color: var(--accent); }
+.hl-step label { flex: 1; min-width: 0; text-align: center; line-height: 1.1; }
+.hl-step input { width: 100%; border: 0; background: none; outline: none; text-align: center; font-size: 18px; font-weight: 650; padding: 0; display: block; }
+.hl-tag { height: 32px; padding: 0 10px; border-radius: 10px; background: var(--surface-2); color: var(--ink-2); font-size: 12.5px; font-weight: 600; }
+.hl-tag.on { background: var(--accent-soft); color: var(--accent); }
+.hl-links { justify-content: center; gap: 4px; margin-top: 12px; }
+.hl-links button { padding: 12px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.hl-pm { width: 38px; height: 38px; flex: none; border-radius: 12px; background: var(--surface-2); display: grid; place-items: center; }
+.hl-pm:disabled { opacity: .35; }
+.hl-body { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
