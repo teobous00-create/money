@@ -1,4 +1,4 @@
-// Cycle (Tracker tab → Cycle, your account only). Stored in your prefs like the Pouch Tracker (no Supabase change).
+// Cycle (Tracker tab → Cycle, your account only). Stored in your prefs like the Puff Tracker (no Supabase change).
 // Never sent to Luna: keep `prefs.cycle` out of ai.ts / aiFacts.ts.
 import { setPrefs, getState } from './store';
 import { addDays, fromISO, toISO, uuid } from './format';
