@@ -4,9 +4,9 @@ import { setPrefs, getState } from './store';
 import { addDays, fromISO, todayISO, uuid } from './format';
 import { n1 } from './health';
 
-export type Group = 'meat' | 'grain' | 'legume' | 'side';
+export type Group = 'meat' | 'grain' | 'legume' | 'side' | 'snack';
 export const GROUPS: Array<{ id: Group; label: string }> = [
-  { id: 'meat', label: 'Meat & fish' }, { id: 'grain', label: 'Pasta & grains' }, { id: 'legume', label: 'Legumes & λαδερά' }, { id: 'side', label: 'Sides' },
+  { id: 'meat', label: 'Meat & fish' }, { id: 'grain', label: 'Pasta & grains' }, { id: 'legume', label: 'Legumes & λαδερά' }, { id: 'side', label: 'Sides' }, { id: 'snack', label: 'Breakfast & snacks' },
 ];
 
 export interface Food {
@@ -38,6 +38,7 @@ export const FOOD_DEFAULTS: FoodPrefs = {
     f('makaronia', 'Μακαρόνια', '1 πιάτο', 14, 'grain'), f('kritharaki', 'Κριθαράκι', '1 πιάτο', 14, 'grain'), f('noodles', 'Νουντλς', '1 πακέτο', 9, 'grain'), f('noodlesryzi', 'Νουντλς ρυζιού', '1 πιάτο', 4, 'grain'), f('kinoa', 'Κινόα', '1 πιάτο', 9, 'grain'), f('ryzi', 'Ρύζι', '1 πιάτο', 5, 'grain'), f('patates', 'Πατάτες', '1 μερίδα', 4, 'grain'),
     f('fakes', 'Φακές', '1 πιάτο', 20, 'legume'), f('spanakoryzo', 'Σπανακόρυζο', '1 πιάτο', 8, 'legume'),
     f('giaourti', 'Γιαούρτι', '200 g', 18, 'side'), f('cottage', 'Cottage', '100 g', 12, 'side'), f('avgo', 'Αυγό', '1 τεμ.', 6, 'side'), f('tortigia', 'Τορτίγια', '1 τεμ.', 4, 'side'), f('psomi', 'Ψωμί', '1 φέτα', 3, 'side'), f('salata', 'Σαλάτα', '1 μπολ', 2, 'side'),
+    f('tostzeas', 'Τοστ ζέας, τυρί & γαλοπούλα', '2 φέτες τυρί, 2 γαλοπούλα', 24, 'snack'), f('tortigiatyri', 'Τορτίγια, τυρί & γαλοπούλα', '2 φέτες τυρί, 2 γαλοπούλα', 21, 'snack'), f('mpara', 'Μπάρα πρωτεΐνης', '1 μπάρα', 20, 'snack'),
   ],
 };
 
@@ -174,7 +175,9 @@ export function prepDone(d: string, ids: string[]) {
 
 // ------------------------------------------------------------- one-time additions
 
-const SEED = 1;
+const SEED = 2;
+/** Foods added later on the same day (seed 2). */
+const SEED2_FOODS = ['tostzeas', 'tortigiatyri', 'mpara'];
 /** 2 Jan 2027: the foods missing from the first list, and the plan for 3–10 Jan. */
 const SEED_FOODS = ['filetokoto', 'noodlesryzi', 'patates'];
 const SEED_PLAN: Record<string, string[]> = {
@@ -191,14 +194,14 @@ export const needsSeed = () => (getFood().seed ?? 0) < SEED;
 /** Adds only what isn't there: foods you already have by name are used as they are, and foods already on a day stay untouched. */
 export function runSeed() {
   if (!needsSeed()) return;
-  const x = getFood(), foods = [...x.foods], days = { ...x.days }, real: Record<string, string> = {};
-  for (const id of new Set([...SEED_FOODS, ...Object.values(SEED_PLAN).flat()])) {
+  const x = getFood(), had = x.seed ?? 0, plan = had < 1 ? SEED_PLAN : {}, foods = [...x.foods], days = { ...x.days }, real: Record<string, string> = {};
+  for (const id of new Set([...(had < 1 ? SEED_FOODS : []), ...SEED2_FOODS, ...Object.values(plan).flat()])) {
     const def = FOOD_DEFAULTS.foods.find(y => y.id === id)!;
     const have = foods.find(y => y.id === id) ?? foods.find(y => !y.off && plain(y.name) === plain(def.name));
     if (!have) foods.push(def);
     real[id] = have?.id ?? id;
   }
-  for (const [d, ids] of Object.entries(SEED_PLAN)) {
+  for (const [d, ids] of Object.entries(plan)) {
     const day = days[d] ?? EMPTY;
     const add = ids.map(i => real[i]).filter(i => !day.items.some(y => y.f === i)).map(i => ({ id: uuid().slice(0, 8), f: i, n: 1 }));
     if (add.length) days[d] = { ...day, items: [...day.items, ...add] };
