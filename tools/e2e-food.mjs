@@ -71,15 +71,24 @@ ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '
 // the one-time plan for 3–10 Jan, on top of what is already there
 const seed = async food => { await p.evaluate(f => { sessionStorage.off = 0; window.__money.setPrefs({ food: f }); localStorage.setItem('money:health', 'food'); }, food); await p.waitForTimeout(900); await p.reload(); await p.waitForTimeout(800); await nav('Tracker'); await p.waitForTimeout(600); return (await p.evaluate(() => window.__money.getState().prefs.food)); };
 const line = (x, d) => x.days[d].items.map(i => `${x.foods.find(f => f.id === i.f).name}×${i.n}`).join(', ');
-x = await seed(undefined); for (let i = 3; i <= 10; i++) console.log('     ', i, line(x, `2027-01-${String(i).padStart(2, '0')}`));
-ok(Object.keys(x.days).length === 8 && x.seed === 3, 'fresh list: 8 days planned'); await shot('f13');
+x = await seed(undefined); for (let i = 3; i <= 17; i++) console.log('     ', i, line(x, `2027-01-${String(i).padStart(2, '0')}`));
+ok(Object.keys(x.days).length === 15 && x.seed === 4, 'fresh list: 15 days planned'); const all = x.foods; await shot('f13');
 x = await seed({ v: 1, goal: 140, foods: [{ id: 'mine', name: 'φιλετο κοτοπουλο', unit: '1', p: 50, g: 'meat' }, { id: 'biftekia', name: 'Μπιφτέκια', unit: '1', p: 20, g: 'meat' }], days: { '2027-01-02': { items: [{ id: 'z', f: 'mine', n: 2, p: 50 }] }, '2027-01-05': { items: [{ id: 'a', f: 'biftekia', n: 2 }] } } });
-ok(x.goal === 140 && x.days['2027-01-02'].items[0].p === 50 && line(x, '2027-01-05') === 'Μπιφτέκια×2, Σαλάτα×1' && x.days['2027-01-08'].items[0].f === 'mine' && !x.foods.some(f => f.id === 'filetokoto'), 'keeps what you had');
+ok(x.goal === 140 && x.days['2027-01-02'].items[0].p === 50 && line(x, '2027-01-05') === 'Μπιφτέκια×2, Σαλάτα×1' && x.days['2027-01-09'].items[0].f === 'mine' && !x.foods.some(f => f.id === 'filetokoto'), 'keeps what you had');
 await p.evaluate(() => { const f = window.__money.getState().prefs.food; window.__money.setPrefs({ food: { ...f, days: {} } }); }); await p.waitForTimeout(900); await p.reload(); await p.waitForTimeout(800); await nav('Tracker'); await p.waitForTimeout(600);
 ok(!Object.keys((await food()).days).length, 'runs only once');
 const snacks = y => y.foods.filter(f => f.g === 'snack').map(f => f.id).join();
 x = await seed({ ...x, seed: 2, foods: x.foods.filter(f => !['poutigka', 'omeleta', 'whey', 'tostzeas'].includes(f.id)), days: {} });
-ok(x.seed === 3 && !Object.keys(x.days).length && snacks(x) === 'tortigiatyri,mpara,poutigka,omeleta,whey', 'new foods added; plan not repeated, removed toast stays removed');
+ok(x.seed === 4 && Object.keys(x.days).length === 7 && snacks(x) === 'tortigiatyri,mpara,poutigka,omeleta,whey', 'new foods added; plan not repeated, removed toast stays removed');
+{ // what is on the phone now: own grams and portions, other meals, one lunch already written for the 12th, fish removed
+  const it = (id, f, n, m) => ({ id, f, n, ...(m ? { m } : {}) });
+  const y = await seed({ ...x, seed: 3, foods: all.filter(f => !['tonos', 'garides', 'psarokroketes'].includes(f.id)).map(f => f.id === 'keftedakia' ? { ...f, p: 50 } : f), days: {
+    '2027-01-03': { items: [it('a', 'keftedakia', 2), it('b', 'ryzi', 1)] }, '2027-01-08': { items: [it('c', 'filetokoto', 1.5), it('d', 'patates', 1), it('e', 'avgo', 2, 'breakfast')] },
+    '2027-01-09': { items: [it('f', 'keftedakia', 1), it('g', 'tortigia', 1)] }, '2027-01-12': { items: [it('h', 'fakes', 1, 'lunch')] } } });
+  for (let i = 3; i <= 17; i++) { const d = `2027-01-${String(i).padStart(2, '0')}`; if (y.days[d]) console.log('     ', i, line(y, d)); }
+  ok(line(y, '2027-01-08') === 'Αυγό×2, Κεφτεδάκια×1, Τορτίγια×1' && line(y, '2027-01-09') === 'Φιλέτο κοτόπουλο×1.5, Πατάτες×1' && line(y, '2027-01-12') === 'Φακές×1' && line(y, '2027-01-03') === 'Κεφτεδάκια×2, Ρύζι×1' && y.foods.find(f => f.id === 'keftedakia').p === 50 && !y.foods.some(f => f.id === 'garides'), 'swap and new lunches keep everything else');
+}
+await seed({ ...x, days: {} });
 const tabs = async m => { await tap(`Add to ${m}`); const t = await p.locator('.fd-chips').innerText() + await p.locator('.sheet .chip.on').first().innerText(); await p.getByRole('button', { name: 'Close' }).last().click(); await p.waitForTimeout(500); return t; };
 await tap(/Mon 4 Jan/); await tap('Add to Dinner'); await tap('Quick & light', 200); await tap('Add Ομελέτα', 100); await tap('Plan 18 g');
 ok(await tabs('Breakfast') === await tabs('Lunch'), 'same list at every meal');

@@ -175,7 +175,7 @@ export function prepDone(d: string, ids: string[]) {
 
 // ------------------------------------------------------------- one-time additions
 
-const SEED = 3;
+const SEED = 4;
 /** Foods added later on the same day (seed 2). */
 const SEED2_FOODS = ['tostzeas', 'tortigiatyri', 'mpara'];
 const SEED3_FOODS = ['poutigka', 'omeleta', 'whey'];
@@ -191,21 +191,47 @@ const SEED_PLAN: Record<string, string[]> = {
   '2027-01-09': ['keftedakia', 'psarokroketes', 'tortigia'],
   '2027-01-10': ['spanakoryzo', 'cottage', 'psomi'],
 };
+/** Lunches for 11–17 Jan (seed 4), only where lunch is empty; and the lunches of 8 and 9 Jan change places. */
+const SEED4_PLAN: Record<string, string[]> = {
+  '2027-01-11': ['biftekia', 'ryzi'],
+  '2027-01-12': ['kotompoukies', 'salata'],
+  '2027-01-13': ['makaronia', 'kimas'],
+  '2027-01-14': ['filetokoto', 'kinoa'],
+  '2027-01-15': ['keftedakia', 'patates'],
+  '2027-01-16': ['fakes', 'cottage', 'psomi'],
+  '2027-01-17': ['biftekia', 'tortigia', 'salata'],
+};
 export const needsSeed = () => (getFood().seed ?? 0) < SEED;
-/** Adds only what isn't there: foods you already have by name are used as they are, and foods already on a day stay untouched. */
+/** Adds only what isn't there: foods you already have by name are used as they are, and what is already on a day stays untouched. */
 export function runSeed() {
   if (!needsSeed()) return;
-  const x = getFood(), had = x.seed ?? 0, plan = had < 1 ? SEED_PLAN : {}, foods = [...x.foods], days = { ...x.days }, real: Record<string, string> = {};
-  for (const id of new Set([...(had < 1 ? SEED_FOODS : []), ...(had < 2 ? SEED2_FOODS : []), ...SEED3_FOODS, ...Object.values(plan).flat()])) {
+  const x = getFood(), had = x.seed ?? 0, foods = [...x.foods], days = { ...x.days };
+  const real = (id: string) => {
     const def = FOOD_DEFAULTS.foods.find(y => y.id === id)!;
     const have = foods.find(y => y.id === id) ?? foods.find(y => !y.off && plain(y.name) === plain(def.name));
     if (!have) foods.push(def);
-    real[id] = have?.id ?? id;
-  }
-  for (const [d, ids] of Object.entries(plan)) {
-    const day = days[d] ?? EMPTY;
-    const add = ids.map(i => real[i]).filter(i => !day.items.some(y => y.f === i)).map(i => ({ id: uuid().slice(0, 8), f: i, n: 1 }));
-    if (add.length) days[d] = { ...day, items: [...day.items, ...add] };
+    return have?.id ?? id;
+  };
+  const fill = (plan: Record<string, string[]>, emptyOnly: boolean) => {
+    for (const [d, ids] of Object.entries(plan)) {
+      const day = days[d] ?? EMPTY, lunch = day.items.filter(i => mealOf(i) === 'lunch');
+      if (emptyOnly && lunch.length) continue;
+      const add = ids.map(real).filter(f => !lunch.some(y => y.f === f)).map(f => ({ id: uuid().slice(0, 8), f, n: 1, m: 'lunch' as const }));
+      if (add.length) days[d] = { ...day, items: [...day.items, ...add] };
+    }
+  };
+  if (had < 1) { SEED_FOODS.forEach(real); fill(SEED_PLAN, false); }
+  if (had < 2) SEED2_FOODS.forEach(real);
+  if (had < 3) SEED3_FOODS.forEach(real);
+  if (had < 4) {
+    const a = days['2027-01-08'], b = days['2027-01-09'];
+    const lunch = (y?: Day) => (y?.items ?? []).filter(i => mealOf(i) === 'lunch'), rest = (y: Day) => y.items.filter(i => mealOf(i) !== 'lunch');
+    const has = (y: Day | undefined, f: string) => lunch(y).some(i => i.f === real(f));
+    if (a && b && has(a, 'filetokoto') && has(b, 'keftedakia') && ![...lunch(a), ...lunch(b)].some(ate)) {
+      days['2027-01-08'] = { ...a, items: [...rest(a), ...lunch(b)] };
+      days['2027-01-09'] = { ...b, items: [...rest(b), ...lunch(a)] };
+    }
+    fill(SEED4_PLAN, true);
   }
   saveFoodPrefs({ foods, days, seed: SEED });
 }
