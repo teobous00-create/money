@@ -6,7 +6,7 @@ import { n1 } from './health';
 
 export type Group = 'meat' | 'grain' | 'legume' | 'side' | 'snack';
 export const GROUPS: Array<{ id: Group; label: string }> = [
-  { id: 'meat', label: 'Meat & fish' }, { id: 'grain', label: 'Pasta & grains' }, { id: 'legume', label: 'Legumes & λαδερά' }, { id: 'side', label: 'Sides' }, { id: 'snack', label: 'Breakfast & snacks' },
+  { id: 'meat', label: 'Meat & fish' }, { id: 'grain', label: 'Pasta & grains' }, { id: 'legume', label: 'Legumes & λαδερά' }, { id: 'side', label: 'Sides' }, { id: 'snack', label: 'Quick & light' },
 ];
 
 export interface Food {
@@ -38,7 +38,7 @@ export const FOOD_DEFAULTS: FoodPrefs = {
     f('makaronia', 'Μακαρόνια', '1 πιάτο', 14, 'grain'), f('kritharaki', 'Κριθαράκι', '1 πιάτο', 14, 'grain'), f('noodles', 'Νουντλς', '1 πακέτο', 9, 'grain'), f('noodlesryzi', 'Νουντλς ρυζιού', '1 πιάτο', 4, 'grain'), f('kinoa', 'Κινόα', '1 πιάτο', 9, 'grain'), f('ryzi', 'Ρύζι', '1 πιάτο', 5, 'grain'), f('patates', 'Πατάτες', '1 μερίδα', 4, 'grain'),
     f('fakes', 'Φακές', '1 πιάτο', 20, 'legume'), f('spanakoryzo', 'Σπανακόρυζο', '1 πιάτο', 8, 'legume'),
     f('giaourti', 'Γιαούρτι', '200 g', 18, 'side'), f('cottage', 'Cottage', '100 g', 12, 'side'), f('avgo', 'Αυγό', '1 τεμ.', 6, 'side'), f('tortigia', 'Τορτίγια', '1 τεμ.', 4, 'side'), f('psomi', 'Ψωμί', '1 φέτα', 3, 'side'), f('salata', 'Σαλάτα', '1 μπολ', 2, 'side'),
-    f('tostzeas', 'Τοστ ζέας, τυρί & γαλοπούλα', '2 φέτες τυρί, 2 γαλοπούλα', 24, 'snack'), f('tortigiatyri', 'Τορτίγια, τυρί & γαλοπούλα', '2 φέτες τυρί, 2 γαλοπούλα', 21, 'snack'), f('mpara', 'Μπάρα πρωτεΐνης', '1 μπάρα', 20, 'snack'),
+    f('tostzeas', 'Τοστ ζέας, τυρί & γαλοπούλα', '2 φέτες τυρί, 2 γαλοπούλα', 24, 'snack'), f('tortigiatyri', 'Τορτίγια, τυρί & γαλοπούλα', '2 φέτες τυρί, 2 γαλοπούλα', 21, 'snack'), f('mpara', 'Μπάρα πρωτεΐνης', '1 μπάρα', 20, 'snack'), f('poutigka', 'Πουτίγκα πρωτεΐνης', '1 τεμ.', 20, 'snack'), f('omeleta', 'Ομελέτα', '3 αυγά', 18, 'snack'), f('whey', 'Whey με γάλα', '1 σκουπ, 300 ml γάλα', 34, 'snack'),
   ],
 };
 
@@ -133,11 +133,11 @@ export const weekCount = (x: FoodPrefs, d: string, k: 'sweets' | 'junk') => week
 
 // ------------------------------------------------------------- the list of foods
 
-/** What you have most at this meal, in the last 60 days and the plan, most often first. */
-export function often(x: FoodPrefs, m: Meal): Food[] {
+/** What you have most, at any meal, in the last 60 days and the plan, most often first. */
+export function often(x: FoodPrefs): Food[] {
   const from = addDays(todayISO(), -60), n: Record<string, number> = {};
-  for (const [d, day] of Object.entries(x.days)) if (d >= from) for (const i of day.items) if (mealOf(i) === m) n[i.f] = (n[i.f] ?? 0) + 1;
-  return x.foods.filter(y => !y.off && n[y.id]).sort((a, b) => n[b.id] - n[a.id]).slice(0, 10);
+  for (const [d, day] of Object.entries(x.days)) if (d >= from) for (const i of day.items) n[i.f] = (n[i.f] ?? 0) + 1;
+  return x.foods.filter(y => !y.off && n[y.id]).sort((a, b) => n[b.id] - n[a.id]).slice(0, 12);
 }
 export function newFood(v: Omit<Food, 'id' | 'off'>): string {
   const x = getFood();
@@ -175,9 +175,10 @@ export function prepDone(d: string, ids: string[]) {
 
 // ------------------------------------------------------------- one-time additions
 
-const SEED = 2;
+const SEED = 3;
 /** Foods added later on the same day (seed 2). */
 const SEED2_FOODS = ['tostzeas', 'tortigiatyri', 'mpara'];
+const SEED3_FOODS = ['poutigka', 'omeleta', 'whey'];
 /** 2 Jan 2027: the foods missing from the first list, and the plan for 3–10 Jan. */
 const SEED_FOODS = ['filetokoto', 'noodlesryzi', 'patates'];
 const SEED_PLAN: Record<string, string[]> = {
@@ -195,7 +196,7 @@ export const needsSeed = () => (getFood().seed ?? 0) < SEED;
 export function runSeed() {
   if (!needsSeed()) return;
   const x = getFood(), had = x.seed ?? 0, plan = had < 1 ? SEED_PLAN : {}, foods = [...x.foods], days = { ...x.days }, real: Record<string, string> = {};
-  for (const id of new Set([...(had < 1 ? SEED_FOODS : []), ...SEED2_FOODS, ...Object.values(plan).flat()])) {
+  for (const id of new Set([...(had < 1 ? SEED_FOODS : []), ...(had < 2 ? SEED2_FOODS : []), ...SEED3_FOODS, ...Object.values(plan).flat()])) {
     const def = FOOD_DEFAULTS.foods.find(y => y.id === id)!;
     const have = foods.find(y => y.id === id) ?? foods.find(y => !y.off && plain(y.name) === plain(def.name));
     if (!have) foods.push(def);

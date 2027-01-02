@@ -224,8 +224,8 @@ function Fold({ open, children }: { open: boolean; children: React.ReactNode }) 
 
 function AddView({ x, d, m, close }: { x: FoodPrefs; d: string; m: Meal; close: () => void }) {
   const today = todayISO();
-  const top = useMemo(() => often(getFood(), m), [m]);
-  const [tab, setTab] = useState<'often' | Group>(top.length ? 'often' : m === 'lunch' || m === 'dinner' ? 'meat' : 'snack');
+  const top = useMemo(() => often(getFood()), []);
+  const [tab, setTab] = useState<'often' | Group>(top.length ? 'often' : 'meat');
   const [q, setQ] = useState('');
   const [pick, setPick] = useState<Record<string, number>>({});
   const [make, setMake] = useState(false);
