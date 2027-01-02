@@ -175,7 +175,7 @@ export function prepDone(d: string, ids: string[]) {
 
 // ------------------------------------------------------------- one-time additions
 
-const SEED = 5;
+const SEED = 6;
 /** Foods added later on the same day (seed 2). */
 const SEED2_FOODS = ['tostzeas', 'tortigiatyri', 'mpara'];
 const SEED3_FOODS = ['poutigka', 'omeleta', 'whey'];
@@ -200,6 +200,14 @@ const SEED4_PLAN: Record<string, string[]> = {
   '2027-01-15': ['keftedakia', 'patates'],
   '2027-01-16': ['fakes', 'cottage', 'psomi'],
   '2027-01-17': ['biftekia', 'tortigia', 'salata'],
+};
+/** The other meals of 3–17 Jan (seed 6), only where that meal is empty: morning snack, dinner; the whey every afternoon. Eggs in pairs of days, boiled six at a time. */
+type Opt = 'toast' | 'bar' | 'tortilla' | 'pudding' | 'yogurt' | 'eggs';
+const OPTS: Record<Opt, Array<[string, number]>> = { toast: [['tostzeas', 2]], bar: [['mpara', 1]], tortilla: [['tortigiatyri', 2]], pudding: [['poutigka', 1]], yogurt: [['giaourti', 1], ['kritsini', 3]], eggs: [['avgo', 3], ['kritsini', 3]] };
+const SEED6_PLAN: Record<string, [Opt, Opt]> = {
+  '2027-01-03': ['toast', 'yogurt'], '2027-01-04': ['tortilla', 'pudding'], '2027-01-05': ['toast', 'yogurt'], '2027-01-06': ['eggs', 'toast'], '2027-01-07': ['tortilla', 'yogurt'],
+  '2027-01-08': ['toast', 'eggs'], '2027-01-09': ['pudding', 'toast'], '2027-01-10': ['tortilla', 'yogurt'], '2027-01-11': ['bar', 'eggs'], '2027-01-12': ['toast', 'pudding'],
+  '2027-01-13': ['tortilla', 'eggs'], '2027-01-14': ['bar', 'yogurt'], '2027-01-15': ['toast', 'pudding'], '2027-01-16': ['eggs', 'tortilla'], '2027-01-17': ['eggs', 'yogurt'],
 };
 export const needsSeed = () => (getFood().seed ?? 0) < SEED;
 /** Adds only what isn't there: foods you already have by name are used as they are, and what is already on a day stays untouched. */
@@ -241,6 +249,20 @@ export function runSeed() {
       if (k >= 0) foods[k] = { ...foods[k], p: def.p, unit: def.unit };
     }
     if (goal === 150) goal = 130;
+  }
+  if (had < 6) {
+    const set = (d: string, f: string, was: number, n: number) => {   // one lunch portion, if it is still as it was
+      const day = days[d];
+      if (day) days[d] = { ...day, items: day.items.map(i => (i.f === real(f) && mealOf(i) === 'lunch' && !ate(i) && i.n === was ? { ...i, n } : i)) };
+    };
+    set('2027-01-03', 'keftedakia', 2, 1);      // a portion is 10 now, it was 5
+    set('2027-01-10', 'cottage', 1, 1.5);
+    for (const [d, [a, b]] of Object.entries(SEED6_PLAN)) {
+      for (const [m, list] of [['snack', OPTS[a]], ['afternoon', [['whey', 1]]], ['dinner', OPTS[b]]] as Array<[Meal, Array<[string, number]>]>) {
+        const day = days[d] ?? EMPTY;
+        if (!day.items.some(i => mealOf(i) === m)) days[d] = { ...day, items: [...day.items, ...list.map(([f, n]) => ({ id: uuid().slice(0, 8), f: real(f), n, m }))] };
+      }
+    }
   }
   saveFoodPrefs({ foods, days, goal, seed: SEED });
 }
