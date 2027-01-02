@@ -23,29 +23,38 @@ await nav('Tracker'); await tap('Health'); await tap('Food'); await shot('f1');
 ok(await p.locator('.fd-day').count() === 30 && /2 Jan – 1 Feb/.test(await p.locator('.screen').innerText()), '30 days ahead');
 // plan Wed 6
 await tap(/Wed 6 Jan/); ok(!(await p.getByText('Sweets').count()), 'no sweets on a future day');
-await tap('Plan food'); await tap('Add Μπιφτέκια', 150); await tap('Μπιφτέκια half more', 150); await tap('Sides', 200); await tap('Add Σαλάτα', 200); await shot('f2');
+await tap('Add to Lunch'); await tap('Add Μπιφτέκια', 150); await tap('Μπιφτέκια half more', 150); await tap('Sides', 200); await tap('Add Σαλάτα', 200); await shot('f2');
 await tap('Plan 62 g'); let x = await food();
 ok(x.days['2027-01-06'].items.length === 2 && x.days['2027-01-06'].items.every(i => i.p === undefined), 'planned, not eaten'); await shot('f3');
 // new food from search, while planning
-await tap('Plan food'); await p.getByLabel('Search foods').fill('γιουβαρλακια'); await p.waitForTimeout(150); await tap('New food: γιουβαρλακια', 200); await shot('f4');
+await tap('Add to Lunch'); await p.getByLabel('Search foods').fill('γιουβαρλακια'); await p.waitForTimeout(150); await tap('New food: γιουβαρλακια', 200); await shot('f4');
 await p.getByLabel('Food name').fill('Γιουβαρλάκια'); await tap('Some 25', 100); await tap('From the freezer', 100); await tap('Save food', 300); await tap('Plan 25 g');
 x = await food(); ok(x.foods.at(-1).name === 'Γιουβαρλάκια' && !!x.foods.at(-1).prep && x.days['2027-01-06'].items.length === 3, 'new food added and planned');
-// copy to Thu 7, move Wed → Fri 8
-await tap('Move or copy'); await shot('f5'); await tap('Copy'); x = await food();
+// copy lunch to Thu 7, move Wed → Fri 8
+await tap('Copy or move Lunch'); await shot('f5'); await tap('Copy'); x = await food();
 ok(x.days['2027-01-07'].items.length === 3 && x.days['2027-01-06'].items.length === 3, 'copied');
 await p.locator('.sheet').getByLabel('Previous day').click(); await p.waitForTimeout(300);
-await tap('Move or copy'); await p.getByLabel('To day').fill('2027-01-08'); await tap('Move'); x = await food();
+await tap('Copy or move Lunch'); await p.getByLabel('To day').fill('2027-01-08'); await tap('Move'); x = await food();
 ok(!x.days['2027-01-06'] && x.days['2027-01-08'].items.length === 3, 'moved'); await tap('Undo'); ok(!!(await food()).days['2027-01-06'], 'undo');
+// breakfast on Fri 8, repeated, only where breakfast is empty
+await tap('Add to Breakfast'); await tap('Add Αυγό', 150); await tap('Plan 6 g'); await shot('f14');
+await tap('Copy or move Breakfast'); await tap('7 days', 300); await tap('Copy'); x = await food();
+const br = d => (x.days[`2027-01-${d}`]?.items ?? []).filter(i => i.m === 'breakfast').length;
+ok(br('09') === 1 && br('15') === 1 && !br('16') && !br('07'), 'breakfast copied to 7 days');
+await tap('Copy or move Breakfast'); await tap('30 days', 300); await tap('Copy'); x = await food();
+ok(br('09') === 1 && br('31') === 1 && x.days['2027-02-01'].items.length === 1, 'and to the rest, without doubling');
 await p.locator('.sheet').getByRole('button', { name: 'Today', exact: true }).click(); await p.waitForTimeout(300);
 // today: eaten now + for later, then tick
-await tap('Add food'); await tap('Sides', 200); await tap('Add Αυγό', 100); await tap('Αυγό half more', 80); await tap('Αυγό half more', 80); await tap('Add 12 g');
-await tap('Add food'); await tap('Meat & fish', 200); await tap('Add Κεφτεδάκια', 100); await tap('For later today', 100); await shot('f6'); await tap('Plan 27 g');
+await tap('Add to Breakfast'); await tap('Sides', 200); await tap('Add Αυγό', 100); await tap('Αυγό half more', 80); await tap('Αυγό half more', 80); await tap('Add 12 g');
+await tap('Add to Lunch'); await tap('Meat & fish', 200); await tap('Add Κεφτεδάκια', 100); await tap('For later today', 100); await shot('f6'); await tap('Plan 27 g');
 await tap('Add a sweet', 100); await tap('Add junk food', 100); await shot('f7');
 ok(await p.locator('.fd-big').innerText() === '12', 'planned food is not counted'); await tap('Ate it all');
 ok(await p.locator('.fd-big').innerText() === '39', 'counted once ticked');
 await p.getByRole('checkbox', { name: 'Ate Κεφτεδάκια' }).click(); await p.waitForTimeout(200); ok(await p.locator('.fd-big').innerText() === '12', 'untick');
 await tap('Ate it all'); await p.locator('.fd-item').first().click(); await p.waitForTimeout(350); await shot('f8');
+await p.locator('.hl-tag').filter({ hasText: 'Dinner' }).click(); await p.waitForTimeout(300); ok((await food()).days['2027-01-02'].items.find(i => i.f === 'avgo').m === 'dinner', 'meal changed');
 await p.locator('.sheet').getByLabel('Close').click(); await p.waitForTimeout(600); await p.locator('.screen').evaluate(e => e.scrollTo(0, 0)); await shot('f9');
+{ const t = await p.locator('.screen').innerText(); ok(/Κεφτεδάκια/.test(t) && !/Αυγό/.test(t) && /No lunch planned/.test(t) && /g all day/.test(t), 'calendar names lunch only'); }
 // grams changed later don't touch eaten days, but do change the plan
 await tab('Foods'); await p.getByRole('button', { name: /^Κεφτεδάκια/ }).click(); await p.waitForTimeout(400); await p.getByLabel('Protein grams').fill('30'); await shot('f10'); await tap('Save food');
 x = await food(); ok(x.days['2027-01-02'].items.find(i => i.f === 'keftedakia').p === 27 && x.foods[0].p === 30, 'old days keep their grams');

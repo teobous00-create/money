@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Check, ChevronLeft, ChevronRight, Minus, Plus, Trash2 } from 'lucide-react';
-import { Sheet, toast, ease } from '../components/ui';
+import { Check, ChevronLeft, ChevronRight, Copy, Minus, Plus, Trash2 } from 'lucide-react';
+import { Segmented, Sheet, toast, ease } from '../components/ui';
 import { sync, useStore } from '../lib/store';
 import { addDays, fromISO, haptic, todayISO } from '../lib/format';
 import { n1, parseN } from '../lib/health';
 import {
-  AHEAD, FOOD_DEFAULTS, GROUPS, addItems, ate, bump, carryPlan, dayOf, dropItem, eatenG, editFood, foodOf, getFood, grams, lastDay, monday, names, needsSeed, newFood, often, plain, runSeed,
-  plannedG, portions, putFood, removeFood, saveFoodPrefs, setAte, setPortion, weekCount, weekOf, type Food, type FoodPrefs, type Group, type Item,
+  AHEAD, FOOD_DEFAULTS, GROUPS, MEALS, addItems, ate, bump, carryMeal, dayOf, dropItem, eatenG, editFood, foodOf, getFood, grams, lastDay, mealG, mealOf, monday, names, needsSeed, newFood, often, plain, runSeed,
+  plannedG, portions, putFood, removeFood, saveFoodPrefs, setAte, setMeal, setPortion, weekCount, weekOf, type Food, type FoodPrefs, type Group, type Item, type Meal,
 } from '../lib/food';
 
 type View = 'calendar' | 'week' | 'foods';
@@ -23,7 +23,9 @@ export function FoodPanel() {
   const x = useFood();
   const [view, setView] = useState<View>('calendar');
   const [day, setDay] = useState<string | null>(null);
-  const [add, setAdd] = useState(false);
+  const [add, setAdd] = useState<Meal | null>(null);
+  const meal = useRef<Meal>('lunch');
+  if (add) meal.current = add;
   useEffect(() => { if (needsSeed() && navigator.onLine) void sync().then(runSeed); }, []);   // after a sync, so it builds on the latest
   const shown = useRef(todayISO());       // keeps the sheet's content while it closes
   if (day) shown.current = day;
@@ -39,11 +41,11 @@ export function FoodPanel() {
           {view === 'foods' && <FoodsView x={x} />}
         </motion.div>
       </AnimatePresence>
-      <Sheet open={!!day} onClose={() => { setAdd(false); setDay(null); }} title={title(shown.current)} full>
-        <DayView key={shown.current} x={x} d={shown.current} go={setDay} add={() => setAdd(true)} />
+      <Sheet open={!!day} onClose={() => { setAdd(null); setDay(null); }} title={title(shown.current)} full>
+        <DayView key={shown.current} x={x} d={shown.current} go={setDay} add={setAdd} />
       </Sheet>
-      <Sheet open={add} onClose={() => setAdd(false)} title={`${shown.current > todayISO() ? 'Plan' : 'Add to'} ${full(shown.current)}`} z={1} full>
-        {add && <AddView x={x} d={shown.current} close={() => setAdd(false)} />}
+      <Sheet open={!!add} onClose={() => setAdd(null)} title={<>{MEALS.find(m => m.id === meal.current)!.label}<span className="small muted" style={{ fontWeight: 500 }}> · {full(shown.current)}</span></>} z={1} full>
+        {add && <AddView x={x} d={shown.current} m={add} close={() => setAdd(null)} />}
       </Sheet>
     </div>
   );
@@ -69,20 +71,22 @@ function CalendarView({ x, open }: { x: FoodPrefs; open: (d: string) => void }) 
       {!past && (
         <button className="card fd-today" onClick={() => open(today)}>
           <span className="row" style={{ justifyContent: 'space-between' }}><span className="bold" style={{ color: 'var(--accent)' }}>Today, {wd(today)} {Number(today.slice(8))}</span><span className="small muted num">{eatenG(x, today)} / {x.goal} g</span></span>
-          <span style={{ fontWeight: 600, fontSize: 16.5 }}>{names(x, today) || <span className="muted" style={{ fontWeight: 500 }}>Nothing yet</span>}</span>
+          <span style={{ fontWeight: 600, fontSize: 16.5 }}>{names(x, today, 'lunch') || <span className="muted" style={{ fontWeight: 500 }}>No lunch planned</span>}</span>
           <Bar x={x} d={today} />
         </button>
       )}
       <div className="list" style={{ marginTop: past ? 4 : 12 }}>
         {days.map(d => {
-          const items = names(x, d), e = eatenG(x, d), p = plannedG(x, d);
+          const lunch = names(x, d, 'lunch'), e = eatenG(x, d), p = plannedG(x, d), g = mealG(x, d, 'lunch');
+          const any = dayOf(x, d).items.length > 0;
+          const sub = past ? `${e} g all day${p ? ` · ${p} g planned, not ticked` : ''}` : lunch ? `${g} g planned${p + e > g ? ` · ${p + e} g all day` : ''}` : `${p + e} g all day`;
           return (
-            <button key={d} className="list-row hb-plain fd-day" aria-label={`${full(d)}: ${items || (past ? 'nothing logged' : 'nothing planned')}`} onClick={() => open(d)}>
+            <button key={d} className="list-row hb-plain fd-day" aria-label={`${full(d)}: ${lunch || (any ? 'no lunch' : past ? 'nothing logged' : 'nothing planned')}`} onClick={() => open(d)}>
               <span className="fd-n"><span className="tiny muted">{wd(d)}</span><span className="num">{Number(d.slice(8))}</span></span>
-              {items
-                ? <span className="grow"><span style={{ fontWeight: 600 }}>{items}</span><span className="tiny muted num" style={{ display: 'block' }}>{past ? `${e} g${p ? ` · ${p} g planned, not ticked` : ''}` : `${p + e} g planned`}</span></span>
+              {any
+                ? <span className="grow">{lunch ? <span style={{ fontWeight: 600 }}>{lunch}</span> : <span className="muted">{past ? 'No lunch' : 'No lunch planned'}</span>}<span className="tiny muted num" style={{ display: 'block' }}>{sub}</span></span>
                 : <span className="grow muted">{past ? '–' : 'Nothing planned'}</span>}
-              {!items && !past && <span className="hl-pm" aria-hidden><Plus size={18} /></span>}
+              {!lunch && !past && <span className="hl-pm" aria-hidden><Plus size={18} /></span>}
             </button>
           );
         })}
@@ -93,11 +97,11 @@ function CalendarView({ x, open }: { x: FoodPrefs; open: (d: string) => void }) 
 
 // ------------------------------------------------------------- one day
 
-function DayView({ x, d, go, add }: { x: FoodPrefs; d: string; go: (d: string) => void; add: () => void }) {
+function DayView({ x, d, go, add }: { x: FoodPrefs; d: string; go: (d: string) => void; add: (m: Meal) => void }) {
   const today = todayISO(), future = d > today;
-  const day = dayOf(x, d), plan = day.items.filter(i => !ate(i)), eaten = day.items.filter(ate);
+  const day = dayOf(x, d), plan = day.items.filter(i => !ate(i));
   const [edit, setEdit] = useState<string | null>(null);
-  const [carry, setCarry] = useState(false);
+  const [carry, setCarry] = useState<Meal | null>(null);
   const pg = plannedG(x, d), eg = eatenG(x, d);
   const row = (i: Item) => (
     <div key={i.id} className="hb-plain">
@@ -109,77 +113,90 @@ function DayView({ x, d, go, add }: { x: FoodPrefs; d: string; go: (d: string) =
         </button>
       </div>
       <Fold open={edit === i.id}>
-        <div className="hb-inline row">
-          <span className="small muted grow">{foodOf(x, i.f)?.unit}</span>
-          <Count n={i.n} name={foodOf(x, i.f)?.name ?? ''} set={n => setPortion(d, i.id, n)} min={0.5} />
-          <button className="hl-pm" style={{ color: 'var(--expense)' }} aria-label="Delete" onClick={() => undoable('Deleted', () => dropItem(d, i.id))}><Trash2 size={17} /></button>
+        <div className="hb-inline">
+          <div className="row">
+            <span className="small muted grow">{foodOf(x, i.f)?.unit}</span>
+            <Count n={i.n} name={foodOf(x, i.f)?.name ?? ''} set={n => setPortion(d, i.id, n)} min={0.5} />
+            <button className="hl-pm" style={{ color: 'var(--expense)' }} aria-label="Delete" onClick={() => undoable('Deleted', () => dropItem(d, i.id))}><Trash2 size={17} /></button>
+          </div>
+          <div className="fd-chips" style={{ gap: 6 }}>{MEALS.map(m => <button key={m.id} className={`hl-tag ${mealOf(i) === m.id ? 'on' : ''}`} style={{ height: 38 }} aria-pressed={mealOf(i) === m.id} onClick={() => { if (mealOf(i) !== m.id) { setMeal(d, i.id, m.id); setEdit(null); } }}>{m.label}</button>)}</div>
         </div>
       </Fold>
     </div>
   );
   return (
-    <>
-      <div className="sheet-body">
-        <div className="row" style={{ justifyContent: 'space-between', marginTop: -4 }}>
-          <button className="iconbtn" aria-label="Previous day" onClick={() => go(addDays(d, -1))}><ChevronLeft size={22} /></button>
-          {d !== today && <button className="fd-link" onClick={() => go(today)}>Today</button>}
-          <button className="iconbtn" aria-label="Next day" disabled={d >= lastDay()} style={{ opacity: d >= lastDay() ? 0.3 : 1 }} onClick={() => go(addDays(d, 1))}><ChevronRight size={22} /></button>
-        </div>
-        <div className="card fd-prot">
-          <div className="row" style={{ justifyContent: 'space-between' }}><span className="bold">{future ? 'Protein planned' : 'Protein eaten'}</span>{!future && pg > 0 && <span className="small muted num">+{pg} g planned</span>}</div>
-          <div><span className="num fd-big">{future ? pg + eg : eg}</span><span className="muted num" style={{ fontSize: 17, fontWeight: 600 }}> / {x.goal} g</span></div>
-          <Bar x={x} d={d} />
-        </div>
-
-        {plan.length > 0 && (
-          <div className="section">
-            <div className="section-head" style={{ alignItems: 'center', paddingBottom: 2 }}><span className="section-title">Planned</span>
-              {future ? <button className="fd-link" onClick={() => setCarry(!carry)}>Move or copy</button> : <button className="fd-link" onClick={() => { haptic(12); setAte(d, plan.map(i => i.id), true); }}>Ate it all</button>}
-            </div>
-            <div className="list">{plan.map(row)}</div>
-            {!future && <button className="fd-link" style={{ marginLeft: 4 }} onClick={() => setCarry(!carry)}>Move or copy the plan</button>}
-            <Fold open={carry}><Carry d={d} done={to => { setCarry(false); go(to); }} /></Fold>
-          </div>
-        )}
-        {eaten.length > 0 && (
-          <div className="section">
-            <div className="section-head"><span className="section-title">Eaten</span><span className="tiny muted">tap to change</span></div>
-            <div className="list">{eaten.map(row)}</div>
-          </div>
-        )}
-        {!future && (
-          <div className="fd-two">
-            {([['sweets', 'Sweets', 'a sweet'], ['junk', 'Junk', 'junk food']] as const).map(([k, l, one]) => (
-              <div key={k} className="card">
-                <div className="bold">{l}</div>
-                <div className="row" style={{ gap: 6, marginTop: 8, justifyContent: 'space-between' }}>
-                  <button className="hl-pm" aria-label={`Remove ${one}`} disabled={!day[k]} onClick={() => bump(d, k, -1)}><Minus size={17} /></button>
-                  <span className="num bold" style={{ fontSize: 18 }}>{day[k] ?? 0}</span>
-                  <button className="hl-pm" aria-label={`Add ${one}`} onClick={() => { haptic(8); bump(d, k, 1); }}><Plus size={17} /></button>
-                </div>
-                <div className="tiny muted num" style={{ marginTop: 8 }}>{weekCount(x, d, k)} {monday(d) === monday(today) ? 'this week' : 'that week'}</div>
-              </div>
-            ))}
-          </div>
-        )}
+    <div className="sheet-body">
+      <div className="row" style={{ justifyContent: 'space-between', marginTop: -4 }}>
+        <button className="iconbtn" aria-label="Previous day" onClick={() => go(addDays(d, -1))}><ChevronLeft size={22} /></button>
+        {d !== today && <button className="fd-link" onClick={() => go(today)}>Today</button>}
+        <button className="iconbtn" aria-label="Next day" disabled={d >= lastDay()} style={{ opacity: d >= lastDay() ? 0.3 : 1 }} onClick={() => go(addDays(d, 1))}><ChevronRight size={22} /></button>
       </div>
-      <div className="fd-foot"><button className="btn" onClick={add}><Plus size={20} /> {future ? 'Plan food' : 'Add food'}</button></div>
-    </>
+      <div className="card fd-prot">
+        <div className="row" style={{ justifyContent: 'space-between' }}><span className="bold">{future ? 'Protein planned' : 'Protein eaten'}</span>{!future && pg > 0 && <span className="small muted num">+{pg} g planned</span>}</div>
+        <div className="row" style={{ justifyContent: 'space-between' }}>
+          <div><span className="num fd-big">{future ? pg + eg : eg}</span><span className="muted num" style={{ fontSize: 17, fontWeight: 600 }}> / {x.goal} g</span></div>
+          {!future && plan.length > 0 && <button className="fd-link" onClick={() => { haptic(12); setAte(d, plan.map(i => i.id), true); }}>Ate it all</button>}
+        </div>
+        <Bar x={x} d={d} />
+      </div>
+
+      {MEALS.map(m => {
+        const items = day.items.filter(i => mealOf(i) === m.id);
+        return (
+          <div key={m.id} className="fd-meal" data-meal={m.id}>
+            <div className="row" style={{ gap: 8 }}>
+              <span className="grow bold">{m.label}{items.length > 0 && <span className="small muted num" style={{ fontWeight: 500 }}> · {mealG(x, d, m.id)} g</span>}</span>
+              {items.length > 0 && <button className="hl-pm" aria-label={`Copy or move ${m.label}`} aria-expanded={carry === m.id} onClick={() => setCarry(carry === m.id ? null : m.id)}><Copy size={16} /></button>}
+              <button className="hl-pm" aria-label={`Add to ${m.label}`} onClick={() => add(m.id)}><Plus size={18} /></button>
+            </div>
+            <Fold open={carry === m.id && items.length > 0}><Carry d={d} m={m.id} movable={items.some(i => !ate(i))} done={to => { setCarry(null); if (to) go(to); }} /></Fold>
+            {items.length > 0 && <div className="list" style={{ marginTop: 8 }}>{items.map(row)}</div>}
+          </div>
+        );
+      })}
+
+      {!future && (
+        <div className="fd-two">
+          {([['sweets', 'Sweets', 'a sweet'], ['junk', 'Junk', 'junk food']] as const).map(([k, l, one]) => (
+            <div key={k} className="card">
+              <div className="bold">{l}</div>
+              <div className="row" style={{ gap: 6, marginTop: 8, justifyContent: 'space-between' }}>
+                <button className="hl-pm" aria-label={`Remove ${one}`} disabled={!day[k]} onClick={() => bump(d, k, -1)}><Minus size={17} /></button>
+                <span className="num bold" style={{ fontSize: 18 }}>{day[k] ?? 0}</span>
+                <button className="hl-pm" aria-label={`Add ${one}`} onClick={() => { haptic(8); bump(d, k, 1); }}><Plus size={17} /></button>
+              </div>
+              <div className="tiny muted num" style={{ marginTop: 8 }}>{weekCount(x, d, k)} {monday(d) === monday(today) ? 'this week' : 'that week'}</div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
-function Carry({ d, done }: { d: string; done: (to: string) => void }) {
-  const today = todayISO();
+function Carry({ d, m, movable, done }: { d: string; m: Meal; movable: boolean; done: (to?: string) => void }) {
+  const today = todayISO(), max = lastDay();
   const next = addDays(d, 1);
-  const [to, setTo] = useState(next > lastDay() ? today : next < today ? today : next);
-  const ok = !!to && to !== d && to >= today && to <= lastDay();
-  const run = (copy: boolean) => { undoable(copy ? 'Copied' : 'Moved', () => carryPlan(d, to, copy)); done(to); };
+  const [span, setSpan] = useState<'one' | 'week' | 'all'>('one');
+  const [to, setTo] = useState(next > max || next < today ? today : next);
+  const from = next < today ? today : next;
+  const days = span === 'one' ? [to] : Array.from({ length: span === 'week' ? 7 : AHEAD + 1 }, (_, i) => addDays(from, i)).filter(y => y <= max);
+  const ok = span === 'one' ? !!to && to !== d && to >= today && to <= max : days.length > 0;
+  const run = (copy: boolean) => {
+    const before = getFood(), n = carryMeal(d, m, days, copy);
+    if (!n) { toast('Those days already have this meal'); return; }
+    toast(copy ? `Copied to ${n} ${n === 1 ? 'day' : 'days'}` : 'Moved', { label: 'Undo', run: () => putFood(before) });
+    done(span === 'one' ? to : undefined);
+  };
   return (
-    <div className="card" style={{ marginTop: 10 }}>
-      <input className="input num" type="date" aria-label="To day" value={to} min={today} max={lastDay()} onChange={e => setTo(e.target.value)} style={box} />
+    <div className="card" style={{ marginTop: 8 }}>
+      <Segmented value={span} onChange={setSpan} options={[{ value: 'one', label: 'One day' }, { value: 'week', label: '7 days' }, { value: 'all', label: '30 days' }]} />
+      {span === 'one'
+        ? <input className="input num" type="date" aria-label="To day" value={to} min={today} max={max} onChange={e => setTo(e.target.value)} style={{ ...box, marginTop: 10 }} />
+        : <div className="small muted" style={{ marginTop: 10 }}>{days.length ? `${dm(days[0])} – ${dm(days[days.length - 1])}, only where this meal is empty` : 'No days left in the calendar'}</div>}
       <div className="row" style={{ gap: 8, marginTop: 10 }}>
-        <button className="btn secondary" disabled={!ok} onClick={() => run(true)}>Copy</button>
-        <button className="btn" disabled={!ok} onClick={() => run(false)}>Move</button>
+        {span === 'one' && movable && <button className="btn secondary" disabled={!ok} onClick={() => run(false)}>Move</button>}
+        <button className="btn" disabled={!ok} onClick={() => run(true)}>Copy</button>
       </div>
     </div>
   );
@@ -205,10 +222,10 @@ function Fold({ open, children }: { open: boolean; children: React.ReactNode }) 
 
 // ------------------------------------------------------------- choosing foods
 
-function AddView({ x, d, close }: { x: FoodPrefs; d: string; close: () => void }) {
+function AddView({ x, d, m, close }: { x: FoodPrefs; d: string; m: Meal; close: () => void }) {
   const today = todayISO();
-  const top = useMemo(() => often(getFood()), []);
-  const [tab, setTab] = useState<'often' | Group>(top.length ? 'often' : 'meat');
+  const top = useMemo(() => often(getFood(), m), [m]);
+  const [tab, setTab] = useState<'often' | Group>(top.length ? 'often' : m === 'lunch' || m === 'dinner' ? 'meat' : 'side');
   const [q, setQ] = useState('');
   const [pick, setPick] = useState<Record<string, number>>({});
   const [make, setMake] = useState(false);
@@ -218,7 +235,7 @@ function AddView({ x, d, close }: { x: FoodPrefs; d: string; close: () => void }
   const chosen = Object.entries(pick).filter(([, n]) => n > 0);
   const total = Math.round(chosen.reduce((s, [id, n]) => s + (foodOf(x, id)?.p ?? 0) * n, 0));
   const set = (id: string, n: number) => setPick(p => ({ ...p, [id]: n }));
-  const save = () => { addItems(d, chosen.map(([f, n]) => ({ f, n })), eaten); haptic(12); toast(eaten ? 'Added' : 'Planned'); close(); };
+  const save = () => { addItems(d, chosen.map(([f, n]) => ({ f, n })), eaten, m); haptic(12); toast(eaten ? 'Added' : 'Planned'); close(); };
   return (
     <>
       <div className="sheet-body">

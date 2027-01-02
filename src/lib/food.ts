@@ -17,8 +17,13 @@ export interface Food {
   prep?: string;      // what to do the day before
   off?: 1;            // removed from the list, kept for the days that have it
 }
+export type Meal = 'breakfast' | 'snack' | 'lunch' | 'afternoon' | 'dinner';
+export const MEALS: Array<{ id: Meal; label: string }> = [
+  { id: 'breakfast', label: 'Breakfast' }, { id: 'snack', label: 'Morning snack' }, { id: 'lunch', label: 'Lunch' }, { id: 'afternoon', label: 'Afternoon snack' }, { id: 'dinner', label: 'Dinner' },
+];
 /** One food on one day. Planned until `p` is set: then it was eaten, and keeps the grams it had that day. */
-export interface Item { id: string; f: string; n: number; p?: number }
+export interface Item { id: string; f: string; n: number; p?: number; m?: Meal }   // no meal = lunch (how the first days were written)
+export const mealOf = (i: Item): Meal => i.m ?? 'lunch';
 export interface Day { items: Item[]; sweets?: number; junk?: number; prepped?: string[] }   // prepped: item ids whose day-before step is done
 export interface FoodPrefs { v: number; goal: number; foods: Food[]; days: Record<string, Day>; seed?: number }   // seed: the last one-time addition that went in
 
@@ -50,7 +55,8 @@ export const eatenG = (x: FoodPrefs, d: string) => Math.round(dayOf(x, d).items.
 export const plannedG = (x: FoodPrefs, d: string) => Math.round(dayOf(x, d).items.filter(i => !ate(i)).reduce((s, i) => s + grams(x, i), 0));
 /** 1 → "1", 1.5 → "1½", 0.5 → "½" */
 export const portions = (n: number) => (n % 1 === 0.5 ? `${n > 1 ? Math.floor(n) : ''}½` : n1(n));
-export const names = (x: FoodPrefs, d: string) => [...new Set(dayOf(x, d).items.map(i => foodOf(x, i.f)?.name ?? '?'))].join(', ');
+export const mealG = (x: FoodPrefs, d: string, m: Meal) => Math.round(dayOf(x, d).items.filter(i => mealOf(i) === m).reduce((s, i) => s + grams(x, i), 0));
+export const names = (x: FoodPrefs, d: string, m: Meal) => [...new Set(dayOf(x, d).items.filter(i => mealOf(i) === m).map(i => foodOf(x, i.f)?.name ?? '?'))].join(', ');
 
 // ------------------------------------------------------------- a day
 
@@ -60,20 +66,20 @@ function putDay(d: string, day: Day) {
   saveFoodPrefs({ days });
 }
 
-/** Adds portions to a day; the same food in the same state becomes one line. */
-function merge(x: FoodPrefs, items: Item[], add: Array<{ f: string; n: number }>, eaten: boolean): Item[] {
+/** Adds portions to a meal; the same food in the same state becomes one line. */
+function merge(x: FoodPrefs, items: Item[], add: Array<{ f: string; n: number }>, eaten: boolean, m: Meal): Item[] {
   const out = [...items];
   for (const a of add) {
     const p = eaten ? foodOf(x, a.f)?.p ?? 0 : undefined;
-    const k = out.findIndex(i => i.f === a.f && i.p === p);
+    const k = out.findIndex(i => i.f === a.f && i.p === p && mealOf(i) === m);
     if (k >= 0) out[k] = { ...out[k], n: out[k].n + a.n };
-    else out.push({ id: uuid().slice(0, 8), f: a.f, n: a.n, ...(eaten ? { p } : null) });
+    else out.push({ id: uuid().slice(0, 8), f: a.f, n: a.n, m, ...(eaten ? { p } : null) });
   }
   return out;
 }
-export function addItems(d: string, add: Array<{ f: string; n: number }>, eaten: boolean) {
+export function addItems(d: string, add: Array<{ f: string; n: number }>, eaten: boolean, m: Meal) {
   const x = getFood(), day = dayOf(x, d);
-  putDay(d, { ...day, items: merge(x, day.items, add, eaten) });
+  putDay(d, { ...day, items: merge(x, day.items, add, eaten, m) });
 }
 export function setPortion(d: string, id: string, n: number) {
   const day = dayOf(getFood(), d);
@@ -91,13 +97,27 @@ export function setAte(d: string, ids: string[], yes: boolean) {
     return yes ? { ...rest, p: foodOf(x, i.f)?.p ?? 0 } : rest;
   }) });
 }
-/** Takes the plan (what isn't eaten yet) to another day, adding to what that day already has. */
-export function carryPlan(from: string, to: string, copy: boolean) {
-  const x = getFood(), a = dayOf(x, from), b = dayOf(x, to);
-  const plan = a.items.filter(i => !ate(i));
-  if (!plan.length || from === to) return;
-  putDay(to, { ...b, items: merge(x, b.items, plan, false) });
-  if (!copy) putDay(from, { ...a, items: a.items.filter(ate) });
+/** A meal of one day goes to others, as a plan. To one day it adds to what is there; to many it fills only the days where that meal is empty. */
+export function carryMeal(from: string, m: Meal, to: string[], copy: boolean): number {
+  const x = getFood(), days = { ...x.days }, a = dayOf(x, from);
+  const mine = a.items.filter(i => mealOf(i) === m && (copy || !ate(i)));
+  let n = 0;
+  for (const d of to) {
+    const b = days[d] ?? EMPTY;
+    if (d === from || !mine.length || (to.length > 1 && b.items.some(i => mealOf(i) === m))) continue;
+    days[d] = { ...b, items: merge(x, b.items, mine, false, m) };
+    n++;
+  }
+  if (!copy && n) {
+    const left = { ...a, items: a.items.filter(i => !mine.includes(i)) };
+    if (left.items.length || left.sweets || left.junk) days[from] = left; else delete days[from];
+  }
+  if (n) saveFoodPrefs({ days });
+  return n;
+}
+export function setMeal(d: string, id: string, m: Meal) {
+  const day = dayOf(getFood(), d);
+  putDay(d, { ...day, items: day.items.map(i => (i.id === id ? { ...i, m } : i)) });
 }
 export function bump(d: string, k: 'sweets' | 'junk', by: 1 | -1) {
   const day = dayOf(getFood(), d);
@@ -112,10 +132,10 @@ export const weekCount = (x: FoodPrefs, d: string, k: 'sweets' | 'junk') => week
 
 // ------------------------------------------------------------- the list of foods
 
-/** What you had most in the last 60 days and the plan, most often first. */
-export function often(x: FoodPrefs): Food[] {
+/** What you have most at this meal, in the last 60 days and the plan, most often first. */
+export function often(x: FoodPrefs, m: Meal): Food[] {
   const from = addDays(todayISO(), -60), n: Record<string, number> = {};
-  for (const [d, day] of Object.entries(x.days)) if (d >= from) for (const i of day.items) n[i.f] = (n[i.f] ?? 0) + 1;
+  for (const [d, day] of Object.entries(x.days)) if (d >= from) for (const i of day.items) if (mealOf(i) === m) n[i.f] = (n[i.f] ?? 0) + 1;
   return x.foods.filter(y => !y.off && n[y.id]).sort((a, b) => n[b.id] - n[a.id]).slice(0, 10);
 }
 export function newFood(v: Omit<Food, 'id' | 'off'>): string {

@@ -485,3 +485,5 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .fd-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .fd-foot { padding: 10px 16px 14px; flex: none; border-top: 1px solid var(--line); }
 .fd-done { min-height: 40px; padding: 0 12px; border-radius: 12px; background: var(--accent); color: var(--accent-ink); font-weight: 650; font-size: 13.5px; flex: none; }
+.fd-meal { margin-top: 14px; }
+.fd-meal > .row { padding: 0 2px 0 4px; }
