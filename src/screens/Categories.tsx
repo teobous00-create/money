@@ -5,6 +5,7 @@ import { useCategories, usePeriodStats, useSharedRoots } from '../lib/calc';
 import { setUi } from '../lib/ui';
 import { IconBox, Money, Pressable, Segmented, ease, softSpring } from '../components/ui';
 import { RecurringBanner } from '../components/RecurringBanner';
+import { FoodReminder } from '../components/FoodReminder';
 import { haptic, money } from '../lib/format';
 import { Sortable } from '../components/Sortable';
 import { saveCategoryOrder, useStore } from '../lib/store';
@@ -37,6 +38,7 @@ export function CategoriesScreen() {
   return (
     <div className="screen" style={{ width: '100%' }}>
       <RecurringBanner />
+      <FoodReminder />
       <div className="card" style={{ padding: 14 }}>
         <Segmented value={type} onChange={setType}
           options={[{ value: 'expense', label: 'Expenses' }, { value: 'income', label: 'Income' }]} />

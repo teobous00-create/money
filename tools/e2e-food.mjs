@@ -1,0 +1,62 @@
+// Tracker → Health → Food: planning ahead, eating, moving, week, foods, the day-before reminder
+import { chromium } from 'playwright';
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome' });
+const ctx = await b.newContext({ viewport: { width: 360, height: 800 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: process.env.SCHEME ?? 'dark' });
+const p = await ctx.newPage();
+const errors = []; p.on('pageerror', e => errors.push(e.message));
+let bad = 0; const ok = (c, m) => { if (!c) bad++; console.log((c ? 'ok  ' : 'FAIL') + ' ' + m); };
+const OUT = process.env.OUT ?? '/tmp';
+const food = () => p.evaluate(() => window.__money.getState().prefs.food);
+const tap = async (n, w = 550) => { await p.getByRole('button', { name: n, exact: typeof n === 'string' }).last().click(); await p.waitForTimeout(w); };
+const tab = async n => { await p.getByRole('tab', { name: n, exact: true }).click(); await p.waitForTimeout(450); };
+const shot = n => p.screenshot({ path: `${OUT}/${n}.png` });
+const nav = async n => { await p.locator('.nav-item').filter({ hasText: n }).click(); await p.waitForTimeout(500); };
+await ctx.addInitScript(() => {
+  const D = Date, base = new D('2027-01-02T16:00:00').getTime(), t0 = Number(sessionStorage.t0 ??= D.now());
+  const now = () => D.now() - t0 + base + Number(sessionStorage.off ?? 0);
+  window.Date = class extends D { constructor(...a) { a.length ? super(...a) : super(now()); } static now() { return now(); } };
+});
+const days = async n => { await p.evaluate(x => { sessionStorage.off = Number(sessionStorage.off ?? 0) + x * 864e5; }, n); await p.reload(); await p.waitForTimeout(800); };
+await p.goto(process.env.URL); await p.waitForTimeout(700);
+await nav('Tracker'); await tap('Health'); await tap('Food'); await shot('f1');
+ok(await p.locator('.fd-day').count() === 30 && /2 Jan – 1 Feb/.test(await p.locator('.screen').innerText()), '30 days ahead');
+// plan Wed 6
+await tap(/Wed 6 Jan/); ok(!(await p.getByText('Sweets').count()), 'no sweets on a future day');
+await tap('Plan food'); await tap('Add Μπιφτέκια', 150); await tap('Μπιφτέκια half more', 150); await tap('Sides', 200); await tap('Add Σαλάτα', 200); await shot('f2');
+await tap('Plan 62 g'); let x = await food();
+ok(x.days['2027-01-06'].items.length === 2 && x.days['2027-01-06'].items.every(i => i.p === undefined), 'planned, not eaten'); await shot('f3');
+// new food from search, while planning
+await tap('Plan food'); await p.getByLabel('Search foods').fill('γιουβαρλακια'); await p.waitForTimeout(150); await tap('New food: γιουβαρλακια', 200); await shot('f4');
+await p.getByLabel('Food name').fill('Γιουβαρλάκια'); await tap('Some 25', 100); await tap('From the freezer', 100); await tap('Save food', 300); await tap('Plan 25 g');
+x = await food(); ok(x.foods.at(-1).name === 'Γιουβαρλάκια' && !!x.foods.at(-1).prep && x.days['2027-01-06'].items.length === 3, 'new food added and planned');
+// copy to Thu 7, move Wed → Fri 8
+await tap('Move or copy'); await shot('f5'); await tap('Copy'); x = await food();
+ok(x.days['2027-01-07'].items.length === 3 && x.days['2027-01-06'].items.length === 3, 'copied');
+await p.locator('.sheet').getByLabel('Previous day').click(); await p.waitForTimeout(300);
+await tap('Move or copy'); await p.getByLabel('To day').fill('2027-01-08'); await tap('Move'); x = await food();
+ok(!x.days['2027-01-06'] && x.days['2027-01-08'].items.length === 3, 'moved'); await tap('Undo'); ok(!!(await food()).days['2027-01-06'], 'undo');
+await p.locator('.sheet').getByRole('button', { name: 'Today', exact: true }).click(); await p.waitForTimeout(300);
+// today: eaten now + for later, then tick
+await tap('Add food'); await tap('Sides', 200); await tap('Add Αυγό', 100); await tap('Αυγό half more', 80); await tap('Αυγό half more', 80); await tap('Add 12 g');
+await tap('Add food'); await tap('Meat & fish', 200); await tap('Add Κεφτεδάκια', 100); await tap('For later today', 100); await shot('f6'); await tap('Plan 27 g');
+await tap('Add a sweet', 100); await tap('Add junk food', 100); await shot('f7');
+ok(await p.locator('.fd-big').innerText() === '12', 'planned food is not counted'); await tap('Ate it all');
+ok(await p.locator('.fd-big').innerText() === '39', 'counted once ticked');
+await p.getByRole('checkbox', { name: 'Ate Κεφτεδάκια' }).click(); await p.waitForTimeout(200); ok(await p.locator('.fd-big').innerText() === '12', 'untick');
+await tap('Ate it all'); await p.locator('.fd-item').first().click(); await p.waitForTimeout(350); await shot('f8');
+await p.locator('.sheet').getByLabel('Close').click(); await p.waitForTimeout(600); await p.locator('.screen').evaluate(e => e.scrollTo(0, 0)); await shot('f9');
+// grams changed later don't touch eaten days, but do change the plan
+await tab('Foods'); await p.getByRole('button', { name: /^Κεφτεδάκια/ }).click(); await p.waitForTimeout(400); await p.getByLabel('Protein grams').fill('30'); await shot('f10'); await tap('Save food');
+x = await food(); ok(x.days['2027-01-02'].items.find(i => i.f === 'keftedakia').p === 27 && x.foods[0].p === 30, 'old days keep their grams');
+await p.getByRole('button', { name: /^Τόνος/ }).click(); await p.waitForTimeout(400); await tap('Remove from the list'); ok(!(await food()).foods.some(f => f.id === 'tonos'), 'removed'); await tap('Undo'); ok((await food()).foods.some(f => f.id === 'tonos'), 'undo remove');
+await tab('Week'); await p.waitForTimeout(500); await shot('f11');
+// the reminder: nothing today, shows the day before, survives to the day, goes when done
+await nav('Categories'); ok(!(await p.getByText('For tomorrow').count()), 'no reminder 4 days before');
+await days(3); ok(await p.locator('.banner').filter({ hasText: 'Γιουβαρλάκια' }).count() === 1, 'reminder the day before'); await shot('f12');
+await days(1); const t = (await p.locator('.banner').allInnerTexts()).join(); ok(/For today/.test(t) && /For tomorrow/.test(t), 'still there on the day, next one too');
+await p.locator('.fd-done').first().click(); await p.waitForTimeout(500); await p.locator('.fd-done').first().click(); await p.waitForTimeout(500); ok(!(await p.locator('.fd-done').count()), 'done hides it');
+await days(0); await nav('Tracker'); ok(await p.getByRole('tab', { name: 'Calendar' }).count() === 1, 'opens on Food, the last one used');
+await tab('Week'); ok(/0 of 0/.test(await p.locator('.screen').innerText()), 'new week starts empty'); await p.getByLabel('Previous week').click(); await p.waitForTimeout(500); ok(/39 g/.test(await p.locator('.screen').innerText()), 'last week average 39'); 
+ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll');
+console.log('errors:', errors.length ? errors : 'none', bad ? `${bad} FAILED` : 'all passed');
+await b.close();

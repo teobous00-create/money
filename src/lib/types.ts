@@ -172,6 +172,7 @@ export interface Prefs {
   pouches?: unknown;                              // the old Pouch Tracker's data (removed 28 Dec 2026), kept as it was
   cycle?: import('./cycle').CyclePrefs;          // Cycle (Tracker tab → Cycle): period starts, notes per day, your own phase texts
   health?: import('./health').HealthPrefs;        // Health (Tracker tab → Health): circuit workouts and body measurements
+  food?: import('./food').FoodPrefs;             // Food (Tracker tab → Health → Food): the 30-day food plan and protein
   habits?: import('./habits').HabitsPrefs;        // Habit Tracker (Settings → Extra Apps): habits and what you checked each day
 }
 

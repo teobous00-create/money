@@ -1,0 +1,153 @@
+// Food (Tracker tab → Health → Food, your account only): what you plan to eat in the next 30 days and the protein you ate.
+// Stored in your prefs (no Supabase change).
+import { setPrefs, getState } from './store';
+import { addDays, fromISO, todayISO, uuid } from './format';
+import { n1 } from './health';
+
+export type Group = 'meat' | 'grain' | 'legume' | 'side';
+export const GROUPS: Array<{ id: Group; label: string }> = [
+  { id: 'meat', label: 'Meat & fish' }, { id: 'grain', label: 'Pasta & grains' }, { id: 'legume', label: 'Legumes & λαδερά' }, { id: 'side', label: 'Sides' },
+];
+
+export interface Food {
+  id: string; name: string;
+  unit: string;       // what one portion is
+  p: number;          // grams of protein in one portion
+  g: Group;
+  prep?: string;      // what to do the day before
+  off?: 1;            // removed from the list, kept for the days that have it
+}
+/** One food on one day. Planned until `p` is set: then it was eaten, and keeps the grams it had that day. */
+export interface Item { id: string; f: string; n: number; p?: number }
+export interface Day { items: Item[]; sweets?: number; junk?: number; prepped?: string[] }   // prepped: item ids whose day-before step is done
+export interface FoodPrefs { v: number; goal: number; foods: Food[]; days: Record<string, Day> }
+
+export const AHEAD = 30;
+
+const f = (id: string, name: string, unit: string, p: number, g: Group): Food => ({ id, name, unit, p, g });
+export const FOOD_DEFAULTS: FoodPrefs = {
+  v: 1, goal: 150, days: {},
+  foods: [
+    f('keftedakia', 'Κεφτεδάκια', '5 τεμ.', 27, 'meat'), f('biftekia', 'Μπιφτέκια', '2 τεμ.', 40, 'meat'), f('kotompoukies', 'Κοτομπουκιές', '8 τεμ.', 22, 'meat'),
+    f('kimas', 'Κιμάς', '1 μερίδα', 28, 'meat'), f('tonos', 'Τόνος', '1 κονσέρβα', 27, 'meat'), f('garides', 'Γαρίδες', '1 μερίδα', 33, 'meat'), f('psarokroketes', 'Ψαροκροκέτες', '5 τεμ.', 17, 'meat'),
+    f('makaronia', 'Μακαρόνια', '1 πιάτο', 14, 'grain'), f('kritharaki', 'Κριθαράκι', '1 πιάτο', 14, 'grain'), f('noodles', 'Νουντλς', '1 πακέτο', 9, 'grain'), f('kinoa', 'Κινόα', '1 πιάτο', 9, 'grain'), f('ryzi', 'Ρύζι', '1 πιάτο', 5, 'grain'),
+    f('fakes', 'Φακές', '1 πιάτο', 20, 'legume'), f('spanakoryzo', 'Σπανακόρυζο', '1 πιάτο', 8, 'legume'),
+    f('giaourti', 'Γιαούρτι', '200 g', 18, 'side'), f('cottage', 'Cottage', '100 g', 12, 'side'), f('avgo', 'Αυγό', '1 τεμ.', 6, 'side'), f('tortigia', 'Τορτίγια', '1 τεμ.', 4, 'side'), f('psomi', 'Ψωμί', '1 φέτα', 3, 'side'), f('salata', 'Σαλάτα', '1 μπολ', 2, 'side'),
+  ],
+};
+
+export const getFood = (): FoodPrefs => getState().prefs.food ?? FOOD_DEFAULTS;
+export const putFood = (x: FoodPrefs) => setPrefs({ food: x });
+export const saveFoodPrefs = (patch: Partial<FoodPrefs>) => putFood({ ...getFood(), ...patch });
+export const lastDay = () => addDays(todayISO(), AHEAD);
+
+const EMPTY: Day = { items: [] };
+export const dayOf = (x: FoodPrefs, d: string): Day => x.days[d] ?? EMPTY;
+export const foodOf = (x: FoodPrefs, id: string) => x.foods.find(y => y.id === id);
+export const ate = (i: Item) => i.p != null;
+export const grams = (x: FoodPrefs, i: Item) => (i.p ?? foodOf(x, i.f)?.p ?? 0) * i.n;
+export const eatenG = (x: FoodPrefs, d: string) => Math.round(dayOf(x, d).items.filter(ate).reduce((s, i) => s + grams(x, i), 0));
+export const plannedG = (x: FoodPrefs, d: string) => Math.round(dayOf(x, d).items.filter(i => !ate(i)).reduce((s, i) => s + grams(x, i), 0));
+/** 1 → "1", 1.5 → "1½", 0.5 → "½" */
+export const portions = (n: number) => (n % 1 === 0.5 ? `${n > 1 ? Math.floor(n) : ''}½` : n1(n));
+export const names = (x: FoodPrefs, d: string) => [...new Set(dayOf(x, d).items.map(i => foodOf(x, i.f)?.name ?? '?'))].join(', ');
+
+// ------------------------------------------------------------- a day
+
+function putDay(d: string, day: Day) {
+  const x = getFood(), days = { ...x.days };
+  if (day.items.length || day.sweets || day.junk) days[d] = day; else delete days[d];
+  saveFoodPrefs({ days });
+}
+
+/** Adds portions to a day; the same food in the same state becomes one line. */
+function merge(x: FoodPrefs, items: Item[], add: Array<{ f: string; n: number }>, eaten: boolean): Item[] {
+  const out = [...items];
+  for (const a of add) {
+    const p = eaten ? foodOf(x, a.f)?.p ?? 0 : undefined;
+    const k = out.findIndex(i => i.f === a.f && i.p === p);
+    if (k >= 0) out[k] = { ...out[k], n: out[k].n + a.n };
+    else out.push({ id: uuid().slice(0, 8), f: a.f, n: a.n, ...(eaten ? { p } : null) });
+  }
+  return out;
+}
+export function addItems(d: string, add: Array<{ f: string; n: number }>, eaten: boolean) {
+  const x = getFood(), day = dayOf(x, d);
+  putDay(d, { ...day, items: merge(x, day.items, add, eaten) });
+}
+export function setPortion(d: string, id: string, n: number) {
+  const day = dayOf(getFood(), d);
+  putDay(d, { ...day, items: day.items.map(i => (i.id === id ? { ...i, n } : i)) });
+}
+export function dropItem(d: string, id: string) {
+  const day = dayOf(getFood(), d);
+  putDay(d, { ...day, items: day.items.filter(i => i.id !== id) });
+}
+export function setAte(d: string, ids: string[], yes: boolean) {
+  const x = getFood(), day = dayOf(x, d);
+  putDay(d, { ...day, items: day.items.map(i => {
+    if (!ids.includes(i.id) || ate(i) === yes) return i;
+    const { p: _p, ...rest } = i; void _p;
+    return yes ? { ...rest, p: foodOf(x, i.f)?.p ?? 0 } : rest;
+  }) });
+}
+/** Takes the plan (what isn't eaten yet) to another day, adding to what that day already has. */
+export function carryPlan(from: string, to: string, copy: boolean) {
+  const x = getFood(), a = dayOf(x, from), b = dayOf(x, to);
+  const plan = a.items.filter(i => !ate(i));
+  if (!plan.length || from === to) return;
+  putDay(to, { ...b, items: merge(x, b.items, plan, false) });
+  if (!copy) putDay(from, { ...a, items: a.items.filter(ate) });
+}
+export function bump(d: string, k: 'sweets' | 'junk', by: 1 | -1) {
+  const day = dayOf(getFood(), d);
+  putDay(d, { ...day, [k]: Math.max(0, (day[k] ?? 0) + by) });
+}
+
+// ------------------------------------------------------------- the week
+
+export const monday = (d: string) => addDays(d, -((fromISO(d).getDay() + 6) % 7));
+export const weekOf = (d: string) => Array.from({ length: 7 }, (_, i) => addDays(monday(d), i));
+export const weekCount = (x: FoodPrefs, d: string, k: 'sweets' | 'junk') => weekOf(d).reduce((n, y) => n + (dayOf(x, y)[k] ?? 0), 0);
+
+// ------------------------------------------------------------- the list of foods
+
+/** What you had most in the last 60 days and the plan, most often first. */
+export function often(x: FoodPrefs): Food[] {
+  const from = addDays(todayISO(), -60), n: Record<string, number> = {};
+  for (const [d, day] of Object.entries(x.days)) if (d >= from) for (const i of day.items) n[i.f] = (n[i.f] ?? 0) + 1;
+  return x.foods.filter(y => !y.off && n[y.id]).sort((a, b) => n[b.id] - n[a.id]).slice(0, 10);
+}
+export function newFood(v: Omit<Food, 'id' | 'off'>): string {
+  const x = getFood();
+  const same = x.foods.find(y => plain(y.name) === plain(v.name));
+  if (same) { saveFoodPrefs({ foods: x.foods.map(y => (y === same ? { id: same.id, ...(same.prep ? { prep: same.prep } : null), ...v } : y)) }); return same.id; }
+  const id = 'f' + uuid().slice(0, 8);
+  saveFoodPrefs({ foods: [...x.foods, { id, ...v }] });
+  return id;
+}
+export const editFood = (id: string, patch: Partial<Food>) => saveFoodPrefs({ foods: getFood().foods.map(y => (y.id === id ? { ...y, ...patch } : y)) });
+export function removeFood(id: string) {
+  const x = getFood();
+  const used = Object.values(x.days).some(d => d.items.some(i => i.f === id));
+  saveFoodPrefs({ foods: used ? x.foods.map(y => (y.id === id ? { ...y, off: 1 as const } : y)) : x.foods.filter(y => y.id !== id) });
+}
+/** For searching: no accents, no case. */
+export const plain = (s: string) => s.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ς/g, 'σ');
+
+// ------------------------------------------------------------- the day before
+
+/** Planned foods with something to do the day before: tomorrow's, and today's if it was never marked done. */
+export function toPrep(x: FoodPrefs, today: string): Array<{ d: string; items: Array<{ id: string; name: string; prep: string }> }> {
+  return [today, addDays(today, 1)].map(d => {
+    const day = dayOf(x, d);
+    return { d, items: day.items.flatMap(i => {
+      const y = foodOf(x, i.f);
+      return !ate(i) && y?.prep && !day.prepped?.includes(i.id) ? [{ id: i.id, name: y.name, prep: y.prep }] : [];
+    }) };
+  }).filter(y => y.items.length);
+}
+export function prepDone(d: string, ids: string[]) {
+  const day = dayOf(getFood(), d);
+  putDay(d, { ...day, prepped: [...(day.prepped ?? []), ...ids] });
+}

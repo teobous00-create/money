@@ -4,6 +4,7 @@ import { Check, ChevronLeft, ChevronRight, GripVertical, Minus, Play, Plus, Tras
 import { Segmented, toast, ease } from '../components/ui';
 import { Sortable } from '../components/Sortable';
 import { useStore } from '../lib/store';
+import { FoodPanel } from './Food';
 import { fromISO, haptic, toISO, todayISO, uuid } from '../lib/format';
 import {
   HEALTH_DEFAULTS, active, addExercise, bestSet, dayOf, deleteBody, deleteSession, finish, getHealth, guess, keepLive, lastSets, loadLive, minutes, n1, nextRound,
@@ -20,15 +21,35 @@ const EFFORT = ['', 'Easy', 'OK', 'Hard'];
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 const undoable = (text: string, run: () => void) => { const before = getHealth(); run(); toast(text, { label: 'Undo', run: () => putHealth(before) }); };
 
-/** Tracker tab → Health. */
+const PART = 'money:health';
+const readPart = (): 'workout' | 'food' => { try { return !loadLive() && localStorage.getItem(PART) === 'food' ? 'food' : 'workout'; } catch { return 'workout'; } };
+
+/** Tracker tab → Health: Workout or Food, opening on the one you used last (a workout in progress comes first). */
 export function HealthPanel() {
+  const [part, setPartState] = useState(readPart);
+  const setPart = (p: typeof part) => { try { localStorage.setItem(PART, p); } catch { /* ignore */ } setPartState(p); };
+  return (
+    <div>
+      <Segmented value={part} onChange={setPart} options={[{ value: 'workout', label: 'Workout' }, { value: 'food', label: 'Food' }]} />
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div key={part} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.18, ease }}>
+          {part === 'workout' ? <WorkoutPanel /> : <FoodPanel />}
+        </motion.div>
+      </AnimatePresence>
+    </div>
+  );
+}
+
+function WorkoutPanel() {
   const h = useStore(s => s.prefs.health) ?? HEALTH_DEFAULTS;
   const [view, setView] = useState<View>('workout');
   const [live, setLiveState] = useState<Live | null>(loadLive);
   const setLive = (l: Live | null) => { keepLive(l); setLiveState(l); };
   return (
     <div>
-      <Segmented value={view} onChange={setView} options={[{ value: 'workout', label: 'Workout' }, { value: 'progress', label: 'Progress' }, { value: 'body', label: 'Body' }, { value: 'settings', label: 'Settings' }]} />
+      <div className="utabs" role="tablist">
+        {([['workout', 'Circuit'], ['progress', 'Progress'], ['body', 'Body'], ['settings', 'Settings']] as const).map(([v, l]) => <button key={v} role="tab" aria-selected={view === v} className={view === v ? 'on' : ''} onClick={() => setView(v)}>{l}</button>)}
+      </div>
       <AnimatePresence mode="wait" initial={false}>
         <motion.div key={view} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.18, ease }}>
           {view === 'workout' && (live ? <LiveView h={h} l={live} set={setLive} /> : <StartView h={h} start={() => { haptic(12); setLive(startLive()); }} />)}

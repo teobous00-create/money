@@ -465,3 +465,23 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .hl-pm { width: 38px; height: 38px; flex: none; border-radius: 12px; background: var(--surface-2); display: grid; place-items: center; }
 .hl-pm:disabled { opacity: .35; }
 .hl-body { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+/* Health: second-level tabs, and Food */
+.utabs { display: flex; gap: 2px; margin-top: 4px; }
+.utabs button { height: 46px; padding: 0 12px; font-weight: 600; font-size: 14px; color: var(--ink-2); border-bottom: 3px solid transparent; transition: color .2s, border-color .2s; }
+.utabs .on { color: var(--accent); border-bottom-color: var(--accent); }
+.fd-bar { display: flex; height: 8px; border-radius: 8px; overflow: hidden; background: var(--surface-2); width: 100%; }
+.fd-bar > span { height: 100%; transition: width .35s; }
+.fd-link { min-height: 44px; padding: 0 4px; font-size: 14px; font-weight: 650; color: var(--accent); }
+.fd-today { display: flex; flex-direction: column; gap: 8px; width: 100%; text-align: left; padding: 14px; }
+.fd-day { min-height: 64px; }
+.fd-n { width: 34px; flex: none; text-align: center; font-size: 19px; font-weight: 700; line-height: 1.1; display: flex; flex-direction: column; gap: 2px; }
+.fd-prot { display: flex; flex-direction: column; gap: 8px; }
+.fd-big { font-size: 40px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
+.fd-tick { width: 52px; height: 52px; flex: none; display: grid; place-items: center; }
+.fd-item { min-height: 52px; padding-right: 14px; text-align: left; }
+.fd-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.fd-two .card { margin-top: 0 !important; padding: 12px 14px; }
+.fd-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.fd-foot { padding: 10px 16px 14px; flex: none; border-top: 1px solid var(--line); }
+.fd-done { min-height: 40px; padding: 0 12px; border-radius: 12px; background: var(--accent); color: var(--accent-ink); font-weight: 650; font-size: 13.5px; flex: none; }

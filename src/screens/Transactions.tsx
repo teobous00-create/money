@@ -10,6 +10,7 @@ import { setUi, useUi } from '../lib/ui';
 import { range } from '../lib/period';
 import { IconBox, Icon, Money, toast, ease } from '../components/ui';
 import { RecurringBanner } from '../components/RecurringBanner';
+import { FoodReminder } from '../components/FoodReminder';
 import { LumenAlerts } from '../components/LumenAlerts';
 import { PaySplitCard } from '../components/PaySplit';
 import { fromISO, haptic, num, relativeDay, round2, todayISO } from '../lib/format';
@@ -101,6 +102,7 @@ export function TransactionsScreen() {
         )}
         </AnimatePresence>
         {!search && <RecurringBanner />}
+        {!search && <FoodReminder />}
         {!search && <PaySplitCard />}
         {!search && <LumenAlerts />}
         {!search && <FavoritesBar />}
