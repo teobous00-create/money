@@ -31,14 +31,14 @@ export const AHEAD = 30;
 
 const f = (id: string, name: string, unit: string, p: number, g: Group): Food => ({ id, name, unit, p, g });
 export const FOOD_DEFAULTS: FoodPrefs = {
-  v: 1, goal: 150, days: {},
+  v: 1, goal: 130, days: {},
   foods: [
-    f('filetokoto', 'Φιλέτο κοτόπουλο', '1 φιλέτο, 150 g', 46, 'meat'), f('keftedakia', 'Κεφτεδάκια', '5 τεμ.', 27, 'meat'), f('biftekia', 'Μπιφτέκια', '2 τεμ.', 40, 'meat'), f('kotompoukies', 'Κοτομπουκιές', '8 τεμ.', 22, 'meat'),
-    f('kimas', 'Κιμάς', '1 μερίδα', 28, 'meat'), f('tonos', 'Τόνος', '1 κονσέρβα', 27, 'meat'), f('garides', 'Γαρίδες', '1 μερίδα', 33, 'meat'), f('psarokroketes', 'Ψαροκροκέτες', '5 τεμ.', 17, 'meat'),
-    f('makaronia', 'Μακαρόνια', '1 πιάτο', 14, 'grain'), f('kritharaki', 'Κριθαράκι', '1 πιάτο', 14, 'grain'), f('noodles', 'Νουντλς', '1 πακέτο', 9, 'grain'), f('noodlesryzi', 'Νουντλς ρυζιού', '1 πιάτο', 4, 'grain'), f('kinoa', 'Κινόα', '1 πιάτο', 9, 'grain'), f('ryzi', 'Ρύζι', '1 πιάτο', 5, 'grain'), f('patates', 'Πατάτες', '1 μερίδα', 4, 'grain'),
+    f('filetokoto', 'Φιλέτο κοτόπουλο', '1 φιλέτο, 150 g', 46, 'meat'), f('keftedakia', 'Κεφτεδάκια', '10 τεμ.', 35, 'meat'), f('biftekia', 'Μπιφτέκια', '3 τεμ.', 50, 'meat'), f('kotompoukies', 'Κοτομπουκιές', '8 τεμ.', 22, 'meat'),
+    f('kimas', 'Κιμάς', '1 μερίδα', 30, 'meat'), f('tonos', 'Τόνος', '1 κονσέρβα', 27, 'meat'), f('garides', 'Γαρίδες', '1 μερίδα', 33, 'meat'), f('psarokroketes', 'Ψαροκροκέτες', '5 τεμ.', 17, 'meat'),
+    f('makaronia', 'Μακαρόνια', '1 πιάτο', 14, 'grain'), f('kritharaki', 'Κριθαράκι', '1 πιάτο', 14, 'grain'), f('noodles', 'Νουντλς', '1 πακέτο', 9, 'grain'), f('noodlesryzi', 'Νουντλς ρυζιού', '1 πιάτο', 2, 'grain'), f('kinoa', 'Κινόα', '1 πιάτο', 9, 'grain'), f('ryzi', 'Ρύζι', '1 πιάτο', 5, 'grain'), f('patates', 'Πατάτες', '1 μερίδα', 4, 'grain'),
     f('fakes', 'Φακές', '1 πιάτο', 20, 'legume'), f('spanakoryzo', 'Σπανακόρυζο', '1 πιάτο', 8, 'legume'),
-    f('giaourti', 'Γιαούρτι', '200 g', 18, 'side'), f('cottage', 'Cottage', '100 g', 12, 'side'), f('avgo', 'Αυγό', '1 τεμ.', 6, 'side'), f('tortigia', 'Τορτίγια', '1 τεμ.', 4, 'side'), f('psomi', 'Ψωμί', '1 φέτα', 3, 'side'), f('salata', 'Σαλάτα', '1 μπολ', 2, 'side'),
-    f('tostzeas', 'Τοστ ζέας, τυρί & γαλοπούλα', '2 φέτες τυρί, 2 γαλοπούλα', 24, 'snack'), f('tortigiatyri', 'Τορτίγια, τυρί & γαλοπούλα', '2 φέτες τυρί, 2 γαλοπούλα', 21, 'snack'), f('mpara', 'Μπάρα πρωτεΐνης', '1 μπάρα', 20, 'snack'), f('poutigka', 'Πουτίγκα πρωτεΐνης', '1 τεμ.', 20, 'snack'), f('omeleta', 'Ομελέτα', '3 αυγά', 18, 'snack'), f('whey', 'Whey με γάλα', '1 σκουπ, 300 ml γάλα', 34, 'snack'),
+    f('giaourti', 'Γιαούρτι', '200 g', 18, 'side'), f('cottage', 'Cottage', '100 g', 12, 'side'), f('avgo', 'Αυγό', '1 τεμ.', 6, 'side'), f('tortigia', 'Τορτίγια', '1 τεμ.', 4, 'side'), f('psomi', 'Ψωμί', '1 φέτα', 4, 'side'), f('kritsini', 'Κριτσίνι', '1 τεμ.', 1, 'side'), f('salata', 'Σαλάτα', '1 μπολ', 2, 'side'),
+    f('tostzeas', 'Τοστ ζέας, τυρί & γαλοπούλα', '2 φέτες τυρί, 2 γαλοπούλα', 28, 'snack'), f('tortigiatyri', 'Τορτίγια, τυρί & γαλοπούλα', '2 φέτες τυρί, 2 γαλοπούλα', 24, 'snack'), f('mpara', 'Μπάρα πρωτεΐνης', '1 μπάρα', 20, 'snack'), f('poutigka', 'Πουτίγκα πρωτεΐνης', '1 τεμ.', 20, 'snack'), f('omeleta', 'Ομελέτα', '3 αυγά', 18, 'snack'), f('whey', 'Whey με γάλα', '1 σκουπ, 300 ml γάλα', 34, 'snack'),
   ],
 };
 
@@ -175,7 +175,7 @@ export function prepDone(d: string, ids: string[]) {
 
 // ------------------------------------------------------------- one-time additions
 
-const SEED = 4;
+const SEED = 5;
 /** Foods added later on the same day (seed 2). */
 const SEED2_FOODS = ['tostzeas', 'tortigiatyri', 'mpara'];
 const SEED3_FOODS = ['poutigka', 'omeleta', 'whey'];
@@ -233,5 +233,14 @@ export function runSeed() {
     }
     fill(SEED4_PLAN, true);
   }
-  saveFoodPrefs({ foods, days, seed: SEED });
+  let goal = x.goal;
+  if (had < 5) {   // 2 Jan 2027, after checking the grams: days already eaten keep theirs
+    real('kritsini');
+    for (const id of ['keftedakia', 'biftekia', 'kimas', 'noodlesryzi', 'psomi', 'tostzeas', 'tortigiatyri']) {
+      const def = FOOD_DEFAULTS.foods.find(y => y.id === id)!, k = foods.findIndex(y => y.id === id);
+      if (k >= 0) foods[k] = { ...foods[k], p: def.p, unit: def.unit };
+    }
+    if (goal === 150) goal = 130;
+  }
+  saveFoodPrefs({ foods, days, goal, seed: SEED });
 }
