@@ -18,6 +18,7 @@ await ctx.addInitScript(() => {
 });
 const days = async n => { await p.evaluate(x => { sessionStorage.off = Number(sessionStorage.off ?? 0) + x * 864e5; }, n); await p.reload(); await p.waitForTimeout(800); };
 await p.goto(process.env.URL); await p.waitForTimeout(700);
+await p.evaluate(() => window.__money.setPrefs({ food: { v: 1, goal: 150, days: {}, seed: 99, foods: [['keftedakia', 'Κεφτεδάκια', '5 τεμ.', 27, 'meat'], ['biftekia', 'Μπιφτέκια', '2 τεμ.', 40, 'meat'], ['tonos', 'Τόνος', '1 κονσέρβα', 27, 'meat'], ['avgo', 'Αυγό', '1 τεμ.', 6, 'side'], ['salata', 'Σαλάτα', '1 μπολ', 2, 'side']].map(([id, name, unit, p, g]) => ({ id, name, unit, p, g })) } }));
 await nav('Tracker'); await tap('Health'); await tap('Food'); await shot('f1');
 ok(await p.locator('.fd-day').count() === 30 && /2 Jan – 1 Feb/.test(await p.locator('.screen').innerText()), '30 days ahead');
 // plan Wed 6
@@ -58,5 +59,14 @@ await p.locator('.fd-done').first().click(); await p.waitForTimeout(500); await 
 await days(0); await nav('Tracker'); ok(await p.getByRole('tab', { name: 'Calendar' }).count() === 1, 'opens on Food, the last one used');
 await tab('Week'); ok(/0 of 0/.test(await p.locator('.screen').innerText()), 'new week starts empty'); await p.getByLabel('Previous week').click(); await p.waitForTimeout(500); ok(/39 g/.test(await p.locator('.screen').innerText()), 'last week average 39'); 
 ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll');
+// the one-time plan for 3–10 Jan, on top of what is already there
+const seed = async food => { await p.evaluate(f => { sessionStorage.off = 0; window.__money.setPrefs({ food: f }); localStorage.setItem('money:health', 'food'); }, food); await p.waitForTimeout(900); await p.reload(); await p.waitForTimeout(800); await nav('Tracker'); await p.waitForTimeout(600); return (await p.evaluate(() => window.__money.getState().prefs.food)); };
+const line = (x, d) => x.days[d].items.map(i => `${x.foods.find(f => f.id === i.f).name}×${i.n}`).join(', ');
+x = await seed(undefined); for (let i = 3; i <= 10; i++) console.log('     ', i, line(x, `2027-01-${String(i).padStart(2, '0')}`));
+ok(Object.keys(x.days).length === 8 && x.seed === 1, 'fresh list: 8 days planned'); await shot('f13');
+x = await seed({ v: 1, goal: 140, foods: [{ id: 'mine', name: 'φιλετο κοτοπουλο', unit: '1', p: 50, g: 'meat' }, { id: 'biftekia', name: 'Μπιφτέκια', unit: '1', p: 20, g: 'meat' }], days: { '2027-01-02': { items: [{ id: 'z', f: 'mine', n: 2, p: 50 }] }, '2027-01-05': { items: [{ id: 'a', f: 'biftekia', n: 2 }] } } });
+ok(x.goal === 140 && x.days['2027-01-02'].items[0].p === 50 && line(x, '2027-01-05') === 'Μπιφτέκια×2, Σαλάτα×1' && x.days['2027-01-08'].items[0].f === 'mine' && !x.foods.some(f => f.id === 'filetokoto'), 'keeps what you had');
+await p.evaluate(() => { const f = window.__money.getState().prefs.food; window.__money.setPrefs({ food: { ...f, days: {} } }); }); await p.waitForTimeout(900); await p.reload(); await p.waitForTimeout(800); await nav('Tracker'); await p.waitForTimeout(600);
+ok(!Object.keys((await food()).days).length, 'runs only once');
 console.log('errors:', errors.length ? errors : 'none', bad ? `${bad} FAILED` : 'all passed');
 await b.close();

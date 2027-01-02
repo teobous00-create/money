@@ -20,7 +20,7 @@ export interface Food {
 /** One food on one day. Planned until `p` is set: then it was eaten, and keeps the grams it had that day. */
 export interface Item { id: string; f: string; n: number; p?: number }
 export interface Day { items: Item[]; sweets?: number; junk?: number; prepped?: string[] }   // prepped: item ids whose day-before step is done
-export interface FoodPrefs { v: number; goal: number; foods: Food[]; days: Record<string, Day> }
+export interface FoodPrefs { v: number; goal: number; foods: Food[]; days: Record<string, Day>; seed?: number }   // seed: the last one-time addition that went in
 
 export const AHEAD = 30;
 
@@ -28,9 +28,9 @@ const f = (id: string, name: string, unit: string, p: number, g: Group): Food =>
 export const FOOD_DEFAULTS: FoodPrefs = {
   v: 1, goal: 150, days: {},
   foods: [
-    f('keftedakia', 'Κεφτεδάκια', '5 τεμ.', 27, 'meat'), f('biftekia', 'Μπιφτέκια', '2 τεμ.', 40, 'meat'), f('kotompoukies', 'Κοτομπουκιές', '8 τεμ.', 22, 'meat'),
+    f('filetokoto', 'Φιλέτο κοτόπουλο', '1 φιλέτο, 150 g', 46, 'meat'), f('keftedakia', 'Κεφτεδάκια', '5 τεμ.', 27, 'meat'), f('biftekia', 'Μπιφτέκια', '2 τεμ.', 40, 'meat'), f('kotompoukies', 'Κοτομπουκιές', '8 τεμ.', 22, 'meat'),
     f('kimas', 'Κιμάς', '1 μερίδα', 28, 'meat'), f('tonos', 'Τόνος', '1 κονσέρβα', 27, 'meat'), f('garides', 'Γαρίδες', '1 μερίδα', 33, 'meat'), f('psarokroketes', 'Ψαροκροκέτες', '5 τεμ.', 17, 'meat'),
-    f('makaronia', 'Μακαρόνια', '1 πιάτο', 14, 'grain'), f('kritharaki', 'Κριθαράκι', '1 πιάτο', 14, 'grain'), f('noodles', 'Νουντλς', '1 πακέτο', 9, 'grain'), f('kinoa', 'Κινόα', '1 πιάτο', 9, 'grain'), f('ryzi', 'Ρύζι', '1 πιάτο', 5, 'grain'),
+    f('makaronia', 'Μακαρόνια', '1 πιάτο', 14, 'grain'), f('kritharaki', 'Κριθαράκι', '1 πιάτο', 14, 'grain'), f('noodles', 'Νουντλς', '1 πακέτο', 9, 'grain'), f('noodlesryzi', 'Νουντλς ρυζιού', '1 πιάτο', 4, 'grain'), f('kinoa', 'Κινόα', '1 πιάτο', 9, 'grain'), f('ryzi', 'Ρύζι', '1 πιάτο', 5, 'grain'), f('patates', 'Πατάτες', '1 μερίδα', 4, 'grain'),
     f('fakes', 'Φακές', '1 πιάτο', 20, 'legume'), f('spanakoryzo', 'Σπανακόρυζο', '1 πιάτο', 8, 'legume'),
     f('giaourti', 'Γιαούρτι', '200 g', 18, 'side'), f('cottage', 'Cottage', '100 g', 12, 'side'), f('avgo', 'Αυγό', '1 τεμ.', 6, 'side'), f('tortigia', 'Τορτίγια', '1 τεμ.', 4, 'side'), f('psomi', 'Ψωμί', '1 φέτα', 3, 'side'), f('salata', 'Σαλάτα', '1 μπολ', 2, 'side'),
   ],
@@ -150,4 +150,38 @@ export function toPrep(x: FoodPrefs, today: string): Array<{ d: string; items: A
 export function prepDone(d: string, ids: string[]) {
   const day = dayOf(getFood(), d);
   putDay(d, { ...day, prepped: [...(day.prepped ?? []), ...ids] });
+}
+
+// ------------------------------------------------------------- one-time additions
+
+const SEED = 1;
+/** 2 Jan 2027: the foods missing from the first list, and the plan for 3–10 Jan. */
+const SEED_FOODS = ['filetokoto', 'noodlesryzi', 'patates'];
+const SEED_PLAN: Record<string, string[]> = {
+  '2027-01-03': ['psarokroketes', 'keftedakia', 'ryzi'],
+  '2027-01-04': ['noodlesryzi', 'filetokoto'],
+  '2027-01-05': ['biftekia', 'salata'],
+  '2027-01-06': ['kotompoukies', 'kinoa'],
+  '2027-01-07': ['makaronia', 'kimas'],
+  '2027-01-08': ['filetokoto', 'patates'],
+  '2027-01-09': ['keftedakia', 'psarokroketes', 'tortigia'],
+  '2027-01-10': ['spanakoryzo', 'cottage', 'psomi'],
+};
+export const needsSeed = () => (getFood().seed ?? 0) < SEED;
+/** Adds only what isn't there: foods you already have by name are used as they are, and foods already on a day stay untouched. */
+export function runSeed() {
+  if (!needsSeed()) return;
+  const x = getFood(), foods = [...x.foods], days = { ...x.days }, real: Record<string, string> = {};
+  for (const id of new Set([...SEED_FOODS, ...Object.values(SEED_PLAN).flat()])) {
+    const def = FOOD_DEFAULTS.foods.find(y => y.id === id)!;
+    const have = foods.find(y => y.id === id) ?? foods.find(y => !y.off && plain(y.name) === plain(def.name));
+    if (!have) foods.push(def);
+    real[id] = have?.id ?? id;
+  }
+  for (const [d, ids] of Object.entries(SEED_PLAN)) {
+    const day = days[d] ?? EMPTY;
+    const add = ids.map(i => real[i]).filter(i => !day.items.some(y => y.f === i)).map(i => ({ id: uuid().slice(0, 8), f: i, n: 1 }));
+    if (add.length) days[d] = { ...day, items: [...day.items, ...add] };
+  }
+  saveFoodPrefs({ foods, days, seed: SEED });
 }

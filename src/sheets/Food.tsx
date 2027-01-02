@@ -1,12 +1,12 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Check, ChevronLeft, ChevronRight, Minus, Plus, Trash2 } from 'lucide-react';
 import { Sheet, toast, ease } from '../components/ui';
-import { useStore } from '../lib/store';
+import { sync, useStore } from '../lib/store';
 import { addDays, fromISO, haptic, todayISO } from '../lib/format';
 import { n1, parseN } from '../lib/health';
 import {
-  AHEAD, FOOD_DEFAULTS, GROUPS, addItems, ate, bump, carryPlan, dayOf, dropItem, eatenG, editFood, foodOf, getFood, grams, lastDay, monday, names, newFood, often, plain,
+  AHEAD, FOOD_DEFAULTS, GROUPS, addItems, ate, bump, carryPlan, dayOf, dropItem, eatenG, editFood, foodOf, getFood, grams, lastDay, monday, names, needsSeed, newFood, often, plain, runSeed,
   plannedG, portions, putFood, removeFood, saveFoodPrefs, setAte, setPortion, weekCount, weekOf, type Food, type FoodPrefs, type Group, type Item,
 } from '../lib/food';
 
@@ -24,6 +24,7 @@ export function FoodPanel() {
   const [view, setView] = useState<View>('calendar');
   const [day, setDay] = useState<string | null>(null);
   const [add, setAdd] = useState(false);
+  useEffect(() => { if (needsSeed() && navigator.onLine) void sync().then(runSeed); }, []);   // after a sync, so it builds on the latest
   const shown = useRef(todayISO());       // keeps the sheet's content while it closes
   if (day) shown.current = day;
   return (
